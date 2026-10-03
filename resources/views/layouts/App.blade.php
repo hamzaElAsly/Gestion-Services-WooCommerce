@@ -439,13 +439,149 @@
         .sidebar-user .user-info { flex: 1; }
         .sidebar-user .user-name { font-size: 13px; font-weight: 600; color: #f1f5f9; display: block; }
         .sidebar-user .user-role { font-size: 11px; color: #64748b; }
+/* =========================================================
+   CUSTOM PAGINATION
+========================================================= */
 
+.pagination {
+    width: 90%;
+    margin: auto;
+    padding: 12px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.pagination-info {
+    color: #6b7280;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.pagination-info strong {
+    color: #111827;
+    font-weight: 600;
+}
+
+.pagination-buttons {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.page-btn {
+    display: inline-flex;
+
+    align-items: center;
+    justify-content: center;
+
+    min-width: 32px;
+    height: 32px;
+
+    padding: 5px 9px;
+
+    border: 1px solid #dee2e6;
+    border-radius: 5px;
+
+    background: #fff;
+    color: #374151;
+
+    font-size: 13px;
+    font-weight: 500;
+
+    line-height: 1;
+    text-decoration: none;
+
+    transition:
+        background-color .15s ease,
+        border-color .15s ease,
+        color .15s ease;
+}
+
+.page-btn:hover {
+    background: #f3f4f6;
+    border-color: #ced4da;
+    color: #111827;
+
+    text-decoration: none;
+}
+
+.page-btn.active {
+    background: #0d6efd;
+    border-color: #0d6efd;
+    color: #fff;
+}
+
+.page-btn.dots {
+    border-color: transparent;
+    background: transparent;
+    color: #6b7280;
+
+    cursor: default;
+}
+
+.page-btn.disabled {
+    background: #f8f9fa;
+    border-color: #e5e7eb;
+    color: #adb5bd;
+
+    cursor: not-allowed;
+}
+
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 640px) {
+
+    .pagination {
+        flex-direction: column;
+        align-items: center;
+
+        gap: 12px;
+    }
+
+    .pagination-info {
+        text-align: center;
+        font-size: 12px;
+    }
+
+    .pagination-buttons {
+        width: 100%;
+
+        justify-content: center;
+
+        gap: 3px;
+    }
+
+    .page-btn {
+        min-width: 30px;
+        height: 30px;
+
+        padding: 4px 7px;
+
+        font-size: 12px;
+    }
+
+    /* Hide text on Previous / Next */
+    .pagination-buttons .page-btn:first-child,
+    .pagination-buttons .page-btn:last-child {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+}
         /* ===== RESPONSIVE ===== */
         @media (max-width: 991px) {
             .sidebar { transform: translateX(-100%); }
             .sidebar.open { transform: translateX(0); padding-top: var(--topbar-height);}
             .topbar { left: 0; }
-            .main-content { margin-left: 0; }
+            .main-content { 
+                width: 100%;
+                margin-left: 0;
+            }
         }
 
         /* ===== MONEY FORMAT ===== */

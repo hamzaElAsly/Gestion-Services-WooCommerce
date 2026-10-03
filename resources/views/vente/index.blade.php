@@ -163,6 +163,84 @@
     <div class="card-body border-top py-3">
         {{ $ventes->links() }}
     </div>
+    <!-- PAGINATION -->
+    @if ($ventes->hasPages())
+      <div class="card-body border-top py-3">
+        <div class="pagination">
+          {{-- Informations --}}
+          <div class="pagination-info">
+            Affichage de
+            <strong>{{ $ventes->firstItem() }}</strong>
+            à
+            <strong>{{ $ventes->lastItem() }}</strong>
+            sur
+            <strong>{{ $ventes->total() }}</strong>
+            résultats
+          </div>
+          {{-- Pagination --}}
+          <div class="pagination-buttons">
+
+            {{-- Previous --}}
+            @if ($ventes->onFirstPage())
+              <span class="page-btn disabled"> &laquo; Précédent </span>
+            @else
+              <a href="{{ $ventes->previousPageUrl() }}" class="page-btn">
+                &laquo; Précédent
+              </a>
+            @endif
+            @php
+              $current = $ventes->currentPage();
+              $last = $ventes->lastPage();
+
+              $pages = [];
+
+              if ($last <= 7) {
+                  $pages = range(1, $last);
+              } else {
+                  $pages[] = 1;
+
+                  if ($current > 4) {
+                      $pages[] = '...';
+                  }
+
+                  $start = max(2, $current - 1);
+                  $end = min($last - 1, $current + 1);
+
+                  for ($i = $start; $i <= $end; $i++) {
+                      $pages[] = $i;
+                  }
+
+                  if ($current < $last - 3) {
+                      $pages[] = '...';
+                  }
+                  $pages[] = $last;
+              }
+            @endphp
+            {{-- Pages --}}
+            @foreach ($pages as $page)
+              @if ($page === '...')
+                <span class="page-btn dots">...</span>
+              @elseif ($page == $current)
+                <span class="page-btn active"> {{ $page }}</span>
+              @else
+                <a href="{{ $ventes->url($page) }}" class="page-btn"> {{ $page }} </a>
+              @endif
+            @endforeach
+            {{-- Next --}}
+            @if ($ventes->hasMorePages())
+              <a href="{{ $ventes->nextPageUrl() }}" class="page-btn">
+                Suivant &raquo;
+              </a>
+            @else
+              <span class="page-btn disabled">
+                Suivant &raquo;
+              </span>
+            @endif
+
+          </div>
+        </div>
+      </div>
+    @endif
     @endif
 </div>
 @endsection

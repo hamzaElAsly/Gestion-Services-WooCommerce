@@ -193,7 +193,7 @@
             </div>
             <div class="company-sub">Ste. CHARRAK TECHNOLOGY</div>
             <div class="company-sub" style="margin-top: 8px;">📍 Fès, Maroc</div>
-            <div class="company-sub">📞 +212 622-390028</div>
+            <div class="company-sub">📞 +212 661-494126</div>
         </div>
         <div class="header-right">
             <div class="invoice-title">DEVIS</div>

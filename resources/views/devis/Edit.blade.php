@@ -5,6 +5,7 @@
 @php
     $nomProduitPlaceholder = 'Nom produit';
 @endphp
+
 @section('content')
 <div class="page-header">
     <div>
@@ -18,8 +19,8 @@
     </div>
 </div>
 
-<div class="row justify-content-center">
-    <div class="col-lg-9">
+<div class="row m-auto ">
+    <div class="w-100 m-auto p-0">
         <div class="card">
             <div class="card-header">
                 <i class="bi bi-pencil-square me-2 text-primary"></i> Modifier : {{ $devis->titre }}
@@ -40,9 +41,9 @@
                           <input type="text" name="nom_client" class="form-control" value="{{ $devis->nom_client }}" required>
                       </div>
                     </div>
-
+                    <div class="table-responsive">
                     <!-- Table -->
-                    <table class="table" id="produits-table">
+                    <table class="table devis-table" id="produits-table">
                         <thead>
                             <tr>
                                 <th>Produit</th>
@@ -55,59 +56,70 @@
                         <tbody>
                             @foreach($devis->details as $i => $detail)
                             <tr>
-                                <td>
+                                <td style="width:50%;">
                                     <input type="text" value="{{ $detail->nom_produit }}" name="produits[{{ $i }}][nom_produit]" class="form-control" placeholder="{{ $nomProduitPlaceholder }}" required>
                                 </td>
 
-                                <td>
+                                <td width="15%">
                                     <input type="text" class="form-control prix" value="{{ $detail->prix_vente }}" 
                                     step="0.01" name="produits[{{ $i }}][prix]" placeholder="Prix" min="0" 
                                     oninput="calculateRow(this)" required>
                                 </td>
 
-                                <td>
+                                <td width="10%">
                                     <input type="number" name="produits[{{ $i }}][quantite]"
                                         class="form-control quantite"
                                         value="{{ $detail->quantite }}"
                                         min="1" step="1" oninput="calculateRow(this)">
                                 </td>
 
-                                <td>
+                                <td width="15%">
                                     <input type="number" step="0.01" class="form-control total"
                                         value="{{ $detail->prix_total }}" readonly>
                                 </td>
 
-                                <td>
+                                <td width="10%">
                                     <button type="button" class="btn btn-danger" onclick="removeRow(this)">X</button>
                                 </td>
                             </tr>
                             @endforeach
                         </tbody>
                     </table>
-                    <div class="row d-flex justify-content-between">
-                      <div class="w-25 mb-3 float-start">
-                        <button type="button" class="btn btn-primary" onclick="addRow()">+ Ajouter</button>
+                    </div>
+                    <div class="row align-items-center mb-3 g-3">
+                      <div class="col-6 col-md-auto">
+                        <button type="button" class="btn btn-primary w-100" onclick="addRow()">
+                          <i class="bi bi-plus"></i> Ajouter
+                        </button>
                       </div>
-                      <div class="w-50 mb-3">
-                        <label class="form-label" for="tva">TVA (%)</label>
-                        <input type="number" id="tva" name="tva" value="{{ old('tva', $devis->tva ?? 0) }}"
-                            class="form-control @error('tva') is-invalid @enderror"
-                            placeholder="TVA (%)" min="0" max="100" step="0.01">
-                        @error('tva')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                      </div>
-                      <div class="w-25 mb-3 float-end">
-                        <div class="mt-3 text-end">
-                            <div>Total HT : <strong><span id="total-ht">0.00</span> MAD</strong></div>
-                            <div>TVA (<span id="tva-taux">0.00</span> %) : <strong><span id="montant-tva">0.00</span> MAD</strong></div>
-                            <h4>Total TTC : <span id="grand-total">{{ number_format($devis->montant_total, 2) }}</span> MAD</h4>
-                            <noscript>
-                                <small class="text-danger">(Calculé sans JavaScript)</small>
-                            </noscript>
+                      <div class="col-6 col-md">
+                        <div class="row align-items-center justify-content-md-end">
+                          <label for="tva" class="col-6 col-md-auto col-form-label text-md-end"> TVA (%) </label>
+                          <div class="col-6 col-md-2">
+                            <input type="number" id="tva" name="tva" value="{{ old('tva', $devis->tva ?? 0) }}"
+                              class="form-control @error('tva') is-invalid @enderror" placeholder="TVA (%)"
+                              min="0" max="100" step="0.1" >
+                            @error('tva') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                          </div>
                         </div>
                       </div>
                     </div>
 
-                    <button class="btn btn-success mt-3">Modifier</button>
+                    <div class="page-footer d-flex justify-content-between align-items-center">
+                      <div class="w-50 float-start">
+                        <div class="mb-2"><strong>Total HT:</strong> <span id="total-ht">0.00</span> MAD</div>
+                        <div><strong>TVA (<span id="tva-taux">{{ number_format($devis->tva, 2) }}</span> %):</strong> <span id="montant-tva">0.00</span> MAD</div>
+                      </div>
+                      <div class="float-end text-end">
+                        <h4>Total TTC : <span id="grand-total" class="text-success">{{ number_format($devis->montant_total, 2) }} MAD</span></h4>
+                        <noscript>
+                          <small class="text-danger">(Calculé sans JavaScript)</small>
+                        </noscript>
+                      </div>
+                    </div>
+                    <div class="m-auto text-center mt-3">
+                      <button class="btn btn-success" style="width: 100px; padding:8px">Modifier</button>
+                    </div>
                 </form>
             </div>
         </div>
@@ -185,23 +197,59 @@
   }
 
   function calculateTotal() {
-      let totalHt = 0;
-      document.querySelectorAll('.total').forEach(el => {
-          totalHt += parseFloat(el.value) || 0;
-      });
-      const tva = parseFloat(document.getElementById('tva').value) || 0;
-      const montantTva = totalHt * tva / 100;
-      document.getElementById('total-ht').innerText = totalHt.toFixed(2);
-      document.getElementById('tva-taux').innerText = tva.toFixed(2);
-      document.getElementById('montant-tva').innerText = montantTva.toFixed(2);
-      document.getElementById('grand-total').innerText = (totalHt + montantTva).toFixed(2);
+    let totalHt = 0;
+    // Calcul du total HT
+    document.querySelectorAll('.total').forEach(el => {
+      const value = parseFloat(el.value);
+      if (Number.isFinite(value)) { totalHt += value; }
+    });
+    // Récupération de la TVA
+    const tvaInput = document.getElementById('tva');
+    let tva = tvaInput ? parseFloat(tvaInput.value) : 0;
+    if (!Number.isFinite(tva)) { tva = 0; }
+    // Sécurité : TVA entre 0 et 100
+    tva = Math.min(Math.max(tva, 0), 100);
+    // Calcul TVA
+    const montantTva = totalHt * (tva / 100);
+
+    // Calcul TTC
+    const totalTtc = totalHt + montantTva;
+
+    // Mise à jour affichage
+    const totalHtElement = document.getElementById('total-ht');
+    const tvaTauxElement = document.getElementById('tva-taux');
+    const montantTvaElement = document.getElementById('montant-tva');
+    const grandTotalElement = document.getElementById('grand-total');
+
+    if (totalHtElement) {
+      totalHtElement.innerText = totalHt.toFixed(2);
+    }
+
+    if (tvaTauxElement) {
+      tvaTauxElement.innerText = tva.toFixed(2);
+    }
+
+    if (montantTvaElement) {
+      montantTvaElement.innerText = montantTva.toFixed(2);
+    }
+
+    if (grandTotalElement) {
+      grandTotalElement.innerText = totalTtc.toFixed(2);
+    }
   }
 
   function removeRow(btn) {
-      btn.closest('tr').remove();
-      calculateTotal();
+    btn.closest('tr').remove();
+    calculateTotal();
   }
-  document.getElementById('tva').addEventListener('input', calculateTotal);
-  document.addEventListener('DOMContentLoaded', calculateTotal);
+
+  document.addEventListener('DOMContentLoaded', function () {
+    calculateTotal();
+    const tvaInput = document.getElementById('tva');
+    if (tvaInput) {
+      tvaInput.addEventListener('input', calculateTotal);
+      tvaInput.addEventListener('change', calculateTotal);
+    }
+  });
 </script>
 @endsection
