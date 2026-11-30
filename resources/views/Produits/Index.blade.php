@@ -53,7 +53,7 @@
           <tr>
             <th>#</th>
             <th colspan="2">Produit</th>
-            {{-- <th>Catégorie</th> --}}
+            <th>Catégorie</th>
             <th class="text-end">Prix Unitaire</th>
             <th class="text-end">Prix de Vente</th>
             <th class="text-center">Stock Actuel</th>
@@ -73,11 +73,7 @@
                   <div class="text-muted" style="font-size:11.5px;">{{ Str::limit($produit->description, 60) }}</div>
                 @endif
               </td>
-              {{-- <td>
-                        <span class="badge bg-light text-dark border">
-                            {{ $produit->categorie->nom_categorie ?? '—' }}
-                        </span>
-                    </td> --}}
+              <td><span class="badge bg-light text-dark border">{{ $produit->categorie->nom_categorie ?? '—' }}</span></td>
               <td class="text-end money">{{ number_format($produit->prix_unitaire, 1) }} MAD</td>
               <td class="text-end money">{{ number_format($produit->prix_vente, 1) }} MAD</td>
               <td class="text-center">

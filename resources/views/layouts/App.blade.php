@@ -654,6 +654,9 @@
             <a href="{{ route('produits.index') }}" class="nav-link {{ request()->routeIs('produits.*') ? 'active' : '' }}">
                 <i class="bi bi-box-seam-fill"></i> Produits
             </a>
+            <a href="{{ route('categories.index') }}" class="nav-link {{ request()->routeIs('categories.*') ? 'active' : '' }}">
+                <i class="bi bi-tags-fill"></i> Catégories
+            </a>
 
             <a href="{{ route('devis.index') }}" class="nav-link {{ request()->routeIs('devis.*') ? 'active' : '' }}">
                 <i class="bi bi-box-seam-fill"></i> Devis
@@ -726,7 +729,7 @@
 
     <!-- ===== MAIN ===== -->
     <main class="main-content">
-        @if(session('success'))
+        @if(!request()->routeIs('categories.index') && session('success'))
             <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 mb-3" role="alert">
                 <i class="bi bi-check-circle-fill"></i>
                 {{ session('success') }}
@@ -734,7 +737,7 @@
             </div>
         @endif
 
-        @if(session('error'))
+        @if(!request()->routeIs('categories.index') && session('error'))
             <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 mb-3" role="alert">
                 <i class="bi bi-x-circle-fill"></i>
                 {{ session('error') }}

@@ -32,6 +32,15 @@
                         @error('nom_produit')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
 
+                    <div class="mb-3">
+                        <label class="form-label">Catégorie</label>
+                        <select name="id_categorie" class="form-select @error('id_categorie') is-invalid @enderror">
+                            <option value="">— Sans catégorie —</option>
+                            @foreach($categories as $cat)<option value="{{ $cat->id_categorie }}" @selected(old('id_categorie', $produit->id_categorie) == $cat->id_categorie)>{{ $cat->nom_categorie }}</option>@endforeach
+                        </select>
+                        @error('id_categorie')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
                             <label class="form-label">Prix unitaire (MAD) <span class="text-danger">*</span></label>

@@ -32,23 +32,14 @@
                         @error('nom_produit')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
 
-                    {{-- <div class="mb-3">
-                        <label class="form-label">Catégorie <span class="text-danger">*</span></label>
-                        <select name="id_categorie" class="form-select @error('id_categorie') is-invalid @enderror" required>
-                            <option value="">— Sélectionner une catégorie —</option>
-                            @foreach($categories as $cat)
-                                <option value="{{ $cat->id_categorie }}" {{ old('id_categorie') == $cat->id_categorie ? 'selected' : '' }}>
-                                    {{ $cat->nom_categorie }}
-                                </option>
-                            @endforeach
+                    <div class="mb-3">
+                        <label class="form-label">Catégorie</label>
+                        <select name="id_categorie" class="form-select @error('id_categorie') is-invalid @enderror">
+                            <option value="">— Sans catégorie —</option>
+                            @foreach($categories as $cat)<option value="{{ $cat->id_categorie }}" @selected(old('id_categorie') == $cat->id_categorie)>{{ $cat->nom_categorie }}</option>@endforeach
                         </select>
                         @error('id_categorie')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        <div class="mt-1">
-                            <a href="{{ route('categories.create') }}" class="text-primary" style="font-size:12px;">
-                                <i class="bi bi-plus-circle me-1"></i>Créer une nouvelle catégorie
-                            </a>
-                        </div>
-                    </div> --}}
+                    </div>
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">

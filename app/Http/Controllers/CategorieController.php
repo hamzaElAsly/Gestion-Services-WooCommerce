@@ -9,27 +9,28 @@ class CategorieController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Categorie::withCount('produits');
+        $query = Categorie::withCount(['produits' => fn ($products) => $products->withTrashed()]);
 
         if ($request->filled('search')) {
-            $query->where('nom_categorie', 'LIKE', "%{$request->search}%");
+            $query->where(function ($q) use ($request) {
+                $q->where('nom_categorie', 'LIKE', "%{$request->search}%")
+                    ->orWhere('description', 'LIKE', "%{$request->search}%");
+            });
         }
 
-        $categories = $query->orderBy('nom_categorie')->paginate(15)->withQueryString();
+        $categories = $query->orderBy('nom_categorie')->paginate(10)->withQueryString();
+        $totalCategories = Categorie::count();
+        $categoriesWithProducts = Categorie::whereHas('produits', fn ($products) => $products->withTrashed())->count();
+        $emptyCategories = $totalCategories - $categoriesWithProducts;
 
-        return view('categories.index', compact('categories'));
-    }
-
-    public function create()
-    {
-        return view('categories.create');
+        return view('Categories.Index', compact('categories', 'totalCategories', 'categoriesWithProducts', 'emptyCategories'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nom_categorie' => 'required|string|max:100|unique:categories,nom_categorie',
-            'description' => 'nullable|string',
+            'nom_categorie' => 'required|string|max:255|unique:categories,nom_categorie',
+            'description' => 'nullable|string|max:10000',
         ], [
             'nom_categorie.required' => 'Le nom de la catégorie est obligatoire.',
             'nom_categorie.unique' => 'Cette catégorie existe déjà.',
@@ -41,16 +42,11 @@ class CategorieController extends Controller
             ->with('success', 'Catégorie ajoutée avec succès.');
     }
 
-    public function edit(Categorie $categorie)
-    {
-        return view('categories.edit', compact('categorie'));
-    }
-
     public function update(Request $request, Categorie $categorie)
     {
         $validated = $request->validate([
-            'nom_categorie' => 'required|string|max:100|unique:categories,nom_categorie,' . $categorie->id_categorie . ',id_categorie',
-            'description' => 'nullable|string',
+            'nom_categorie' => 'required|string|max:255|unique:categories,nom_categorie,' . $categorie->id_categorie . ',id_categorie',
+            'description' => 'nullable|string|max:10000',
         ]);
 
         $categorie->update($validated);
@@ -61,9 +57,9 @@ class CategorieController extends Controller
 
     public function destroy(Categorie $categorie)
     {
-        if ($categorie->produits()->count() > 0) {
+        if ($categorie->produits()->withTrashed()->exists()) {
             return redirect()->route('categories.index')
-                ->with('error', 'Impossible de supprimer cette catégorie car elle contient des produits.');
+                ->with('error', 'Impossible de supprimer cette catégorie, car elle contient des produits associés.');
         }
 
         $categorie->delete();

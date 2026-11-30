@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Produit;
+use App\Models\Categorie;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 
 class ProduitController extends Controller
@@ -24,12 +26,13 @@ class ProduitController extends Controller
         return view('produits.index', compact('produits'));
     }
 
-    public function create() { return view('produits.create'); }
+    public function create() { $categories = Categorie::orderBy('nom_categorie')->get(); return view('Produits.Create', compact('categories')); }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
             'nom_produit' => 'required|string|max:150',
+            'id_categorie' => ['nullable', Rule::exists('categories', 'id_categorie')->whereNull('deleted_at')],
             'prix_unitaire' => 'required|numeric|min:0',
             'prix_vente' => 'required|numeric|min:0|gte:prix_unitaire',
             'quantite_stock' => 'required|integer|min:0',
@@ -68,12 +71,13 @@ class ProduitController extends Controller
         return view('produits.show', compact('produit', 'mouvements'));
     }
 
-    public function edit(Produit $produit) { return view('produits.edit', compact('produit')); }
+    public function edit(Produit $produit) { $categories = Categorie::orderBy('nom_categorie')->get(); return view('Produits.Edit', compact('produit', 'categories')); }
 
     public function update(Request $request, Produit $produit)
     {
         $validated = $request->validate([
             'nom_produit' => 'required|string|max:150',
+            'id_categorie' => ['nullable', Rule::exists('categories', 'id_categorie')->whereNull('deleted_at')],
             'prix_unitaire' => 'required|numeric|min:0',
             'prix_vente' => 'required|numeric|min:0|gte:prix_unitaire',
             'quantite_stock' => 'required|integer|min:0',

@@ -11,6 +11,7 @@ class Categorie extends Model
     use HasFactory, SoftDeletes;
 
     protected $primaryKey = 'id_categorie';
+    protected $table = 'categories';
 
     protected $fillable = [
         'nom_categorie',

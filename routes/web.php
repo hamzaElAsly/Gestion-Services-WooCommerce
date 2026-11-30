@@ -33,7 +33,9 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('note', NoteController::class);
 
     // Catégories
-    Route::resource('categories', CategorieController::class)->except(['show']);
+    Route::resource('categories', CategorieController::class)
+        ->parameters(['categories' => 'categorie'])
+        ->only(['index', 'store', 'update', 'destroy']);
 
     // Produits
     Route::resource('produits', ProduitController::class);
