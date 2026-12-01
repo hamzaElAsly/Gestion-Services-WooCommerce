@@ -25,6 +25,7 @@
             <div class="card sale-products-card"><div class="card-header d-flex justify-content-between align-items-center gap-3"><span><i class="bi bi-basket me-2 text-primary"></i>Produits vendus</span><button type="button" class="btn btn-sm btn-outline-primary flex-shrink-0" id="addSaleLine"><i class="bi bi-plus-lg me-1"></i>Ajouter une ligne</button></div>
                 <div class="sale-lines-wrap"><table class="table align-middle mb-0 sale-lines-table"><colgroup><col style="width:45%"><col style="width:12%"><col style="width:17%"><col style="width:15%"><col style="width:11%"></colgroup><thead><tr><th>Produit / Désignation</th><th>Quantité</th><th>Prix unitaire HT</th><th class="text-end">Total HT</th><th class="text-center">Action</th></tr></thead><tbody id="saleLines"></tbody></table></div>
                 <div id="emptySaleLines" class="text-center text-muted py-5"><i class="bi bi-cart3 fs-2 d-block mb-2"></i>Ajoutez un produit du stock ou saisissez une désignation libre.</div>
+                <div id="saleProductsActions" class="sale-products-actions"></div>
             </div>
             @error('produits')<div class="text-danger small mt-2">{{ $message }}</div>@enderror
         </div>
@@ -47,6 +48,8 @@
 .sale-lines-table th { white-space:normal; }
 .sale-lines-table .sale-name { min-width:0; min-height:44px; font-size:14px; }
 .sale-lines-table .sale-quantity,.sale-lines-table .sale-price { min-width:0; width:100%; padding-left:.5rem; padding-right:.5rem; }
+.sale-line-heading,.sale-field-label,.sale-total-label { display:none; }
+.sale-products-actions { display:none; }
 .sale-autocomplete { position: relative; }
 .sale-suggestions { position:fixed; z-index:1150; max-height:300px; overflow-y:auto; overflow-x:hidden; background:#fff; border:1px solid #e2e8f0; border-radius:.65rem; box-shadow:0 12px 30px rgba(15,23,42,.18); }
 .sale-suggestion { display:block; width:100%; padding:.65rem .75rem; border:0; background:transparent; text-align:left; }
@@ -58,20 +61,35 @@
 .sale-grand-total { border-left:1px solid #e2e8f0; padding-left:1rem; color:var(--primary); }
 .sale-grand-total strong { color:var(--primary); font-size:1.25rem; }
 .sale-form-actions { display:flex; justify-content:flex-end; gap:.65rem; margin-top:1.25rem; padding-top:1rem; border-top:1px solid #f1f5f9; }
-@media(max-width:767.98px) { .sale-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.9rem 1rem; } .sale-grand-total { border-left:0; padding-left:0; } }
-@media(max-width:575.98px) {
+@media(max-width:767.98px) {
+    .sale-form-sections,.sale-products-card,.sale-lines-wrap { width:100%; min-width:0; box-sizing:border-box; }
+    .sale-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem 1rem; }
+    .sale-grand-total { border-left:0; padding-left:0; }
+    .sale-lines-table { display:block; width:100%; min-width:0; }
     .sale-lines-table thead { display:none; }
-    .sale-lines-table tbody { display:block; width:100%; }
-    .sale-lines-table tbody tr { display:grid; width:100%; grid-template-columns:minmax(0,1fr) 4.5rem 6rem 5rem 2.25rem; align-items:center; }
-    .sale-lines-table td { padding:.5rem .25rem; font-size:.75rem; }
-    .sale-lines-table td:first-child { min-width:0; }
-    .sale-lines-table .sale-name { font-size:.8rem; padding:.5rem; }
-    .sale-lines-table .sale-price,.sale-lines-table .sale-quantity { font-size:.8rem; padding:.5rem .2rem; }
-    .sale-lines-table td:nth-child(4) { font-size:.72rem; overflow-wrap:anywhere; }
-    .sale-lines-table .remove-sale-line { padding:.35rem; }
+    .sale-lines-table tbody { display:grid; gap:.75rem; width:100%; }
+    .sale-lines-table tbody tr { position:relative; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; width:100%; min-width:0; margin:0; padding:3.25rem .75rem .8rem; box-sizing:border-box; border:1px solid #e2e8f0; border-radius:12px; background:#fff; box-shadow:0 2px 8px rgba(15,23,42,.05); }
+    .sale-lines-table tbody td { display:block; min-width:0; width:100%; padding:0; border:0; overflow:visible; box-sizing:border-box; font-size:.875rem; }
+    .sale-lines-table tbody td:first-child { grid-column:1/-1; }
+    .sale-line-heading { position:absolute; top:.9rem; left:.8rem; right:3.5rem; font-weight:700; color:#334155; }
+    .sale-field-label { display:block; margin:0 0 .3rem; font-size:.78rem; font-weight:600; color:#64748b; }
+    .sale-lines-table .sale-autocomplete { display:block; width:100%; min-width:0; }
+    .sale-lines-table .sale-name { display:block; width:100%; min-width:0; min-height:46px; padding:.65rem .75rem; font-size:16px; line-height:1.25; box-sizing:border-box; }
+    .sale-lines-table .sale-stock { display:block; min-width:0; margin-top:.35rem; white-space:normal; overflow-wrap:anywhere; font-size:.78rem; }
+    .sale-lines-table .sale-quantity,.sale-lines-table .sale-price { display:block; width:100%; min-width:0; min-height:44px; padding:.5rem .55rem; font-size:16px; box-sizing:border-box; }
+    .sale-lines-table .sale-subtotal-cell { grid-column:1/-1; display:flex!important; justify-content:space-between; align-items:center; gap:.5rem; padding-top:.65rem!important; border-top:1px solid #f1f5f9!important; text-align:left!important; white-space:nowrap; }
+    .sale-total-label { display:inline; color:#64748b; font-weight:600; }
+    .sale-lines-table .sale-subtotal { color:#1e293b; font-size:1rem; }
+    .sale-lines-table .sale-actions { position:absolute; top:.55rem; right:.55rem; width:auto; }
+    .sale-lines-table .remove-sale-line { display:flex; align-items:center; justify-content:center; width:38px; height:38px; padding:0; }
+    .sale-products-card > .card-header { min-height:58px; }
+    .sale-products-card > .card-header #addSaleLine { display:none; }
+    .sale-products-actions { display:block; padding:.75rem; }
+    .sale-products-actions #addSaleLine { display:block; width:100%; min-height:44px; }
+    .sale-suggestion { min-height:48px; padding:.75rem; }
+    .sale-form-actions { display:grid; grid-template-columns:1fr; }
+    .sale-form-actions .btn { width:100%; min-height:44px; }
     .sale-summary-body { padding:1rem; }
-    .sale-form-actions { display:grid; grid-template-columns:1fr 1fr; }
-    .sale-form-actions .btn { white-space:normal; }
 }
 </style>
 @push('scripts')
@@ -81,6 +99,9 @@
     const initialLines = @json($initialLines);
     const validationErrors = @json($errors->toArray());
     const tbody = document.getElementById('saleLines');
+    const addButton = document.getElementById('addSaleLine');
+    const addButtonHome = addButton.parentElement;
+    const mobileActions = document.getElementById('saleProductsActions');
     let nextIndex = 0;
     const cents = value => Math.round((Number.parseFloat(value) || 0) * 100);
     const money = value => `${(value / 100).toFixed(2)} MAD`;
@@ -88,10 +109,10 @@
     function addLine(initial = {}) {
         const index = nextIndex++;
         const row = document.createElement('tr');
-        row.innerHTML = `<td><div class="sale-autocomplete"><input type="text" class="form-control sale-name" name="produits[${index}][nom_produit_libre]" maxlength="255" placeholder="Rechercher ou saisir un produit..." autocomplete="off" required><input type="hidden" class="sale-id" name="produits[${index}][id_produit]"><input type="hidden" class="sale-type" name="produits[${index}][type_ligne]" value="libre"><div class="sale-suggestions" hidden role="listbox"></div><div class="form-text sale-stock text-muted" aria-live="polite"></div></div><div class="invalid-feedback sale-name-error">Saisissez une désignation de produit.</div></td>
-            <td><input type="number" name="produits[${index}][quantite]" class="form-control sale-quantity" min="1" step="1" value="${initial.quantite || 1}" required><div class="invalid-feedback">Quantité supérieure au stock disponible.</div></td>
-            <td><input type="number" name="produits[${index}][prix_unitaire]" class="form-control sale-price" min="0" step="0.01" value="${initial.prix_unitaire ?? ''}" required></td>
-            <td class="text-end fw-semibold sale-subtotal">0.00 MAD</td><td class="text-center"><button type="button" class="btn btn-sm btn-light text-danger remove-sale-line" title="Supprimer la ligne" aria-label="Supprimer la ligne"><i class="bi bi-trash"></i></button></td>`;
+        row.innerHTML = `<td><div class="sale-line-heading">Produit <span class="sale-line-number"></span></div><div class="sale-autocomplete"><input type="text" class="form-control sale-name" name="produits[${index}][nom_produit_libre]" maxlength="255" placeholder="Rechercher ou saisir un produit..." autocomplete="off" required><input type="hidden" class="sale-id" name="produits[${index}][id_produit]"><input type="hidden" class="sale-type" name="produits[${index}][type_ligne]" value="libre"><div class="sale-suggestions" hidden role="listbox"></div><div class="form-text sale-stock text-muted" aria-live="polite"></div></div><div class="invalid-feedback sale-name-error">Saisissez une désignation de produit.</div></td>
+            <td><label class="sale-field-label" for="saleQuantity${index}">Quantité</label><input id="saleQuantity${index}" type="number" name="produits[${index}][quantite]" class="form-control sale-quantity" min="1" step="1" value="${initial.quantite || 1}" required><div class="invalid-feedback">Quantité supérieure au stock disponible.</div></td>
+            <td><label class="sale-field-label" for="salePrice${index}">Prix unitaire HT</label><input id="salePrice${index}" type="number" name="produits[${index}][prix_unitaire]" class="form-control sale-price" min="0" step="0.01" value="${initial.prix_unitaire ?? ''}" required></td>
+            <td class="sale-subtotal-cell text-end fw-semibold"><span class="sale-total-label">Total HT</span><strong class="sale-subtotal">0.00 MAD</strong></td><td class="sale-actions text-center"><button type="button" class="btn btn-sm btn-light text-danger remove-sale-line" title="Supprimer la ligne" aria-label="Supprimer la ligne"><i class="bi bi-trash"></i></button></td>`;
         const input = row.querySelector('.sale-name');
         const suggestions = row.querySelector('.sale-suggestions');
         const idInput = row.querySelector('.sale-id');
@@ -152,7 +173,7 @@
             idInput.value = product.id_produit;
             row.querySelector('.sale-type').value = 'stock';
             row.querySelector('.sale-price').value = Number(product.prix_vente).toFixed(2);
-            row.querySelector('.sale-stock').textContent = `Stock disponible : ${product.quantite_stock}`;
+            row.querySelector('.sale-stock').textContent = `Produit du stock · Stock disponible : ${product.quantite_stock}`;
             row.querySelector('.sale-quantity').max = product.quantite_stock;
             row.dataset.stock = product.quantite_stock;
             hideSuggestions();
@@ -219,7 +240,10 @@
         } else if (initial.nom_produit_libre) input.value = initial.nom_produit_libre;
         updateLinesState();
     }
-    function updateLinesState() { document.getElementById('emptySaleLines').hidden = tbody.children.length > 0; }
+    function updateLinesState() {
+        document.getElementById('emptySaleLines').hidden = tbody.children.length > 0;
+        [...tbody.rows].forEach((row, lineIndex) => { row.querySelector('.sale-line-number').textContent = lineIndex + 1; });
+    }
     function recalculate() {
         let lineTotal = 0;
         [...tbody.rows].forEach(row => {
@@ -243,7 +267,16 @@
         document.getElementById('sumVat').textContent = money(vat);
         document.getElementById('sumTtc').textContent = money(ht + vat);
     }
-    document.getElementById('addSaleLine').addEventListener('click', () => addLine());
+    addButton.addEventListener('click', () => addLine());
+    let mobileButtonPosition = null;
+    function syncAddButtonPosition() {
+        const isMobile = window.matchMedia('(max-width: 767.98px)').matches;
+        if (isMobile === mobileButtonPosition) return;
+        (isMobile ? mobileActions : addButtonHome).append(addButton);
+        mobileButtonPosition = isMobile;
+    }
+    syncAddButtonPosition();
+    window.addEventListener('resize', syncAddButtonPosition);
     document.getElementById('saleCharges').addEventListener('input', recalculate);
     document.getElementById('saleTax').addEventListener('input', recalculate);
     initialLines.forEach(addLine);
