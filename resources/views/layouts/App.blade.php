@@ -729,7 +729,14 @@
 
     <!-- ===== MAIN ===== -->
     <main class="main-content">
-        @if(!request()->routeIs('categories.index') && session('success'))
+        @if(request()->routeIs('vente.*') && (session('success') || session('error')))
+            <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index:1200">
+                <div id="saleFlashToast" class="toast align-items-center {{ session('success') ? 'text-bg-success' : 'text-bg-danger' }} border-0" role="status" aria-live="polite" aria-atomic="true">
+                    <div class="d-flex"><div class="toast-body">{{ session('success') ?? session('error') }}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Fermer"></button></div>
+                </div>
+            </div>
+        @endif
+        @if(!request()->routeIs('categories.index') && !request()->routeIs('vente.*') && session('success'))
             <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 mb-3" role="alert">
                 <i class="bi bi-check-circle-fill"></i>
                 {{ session('success') }}
@@ -737,7 +744,7 @@
             </div>
         @endif
 
-        @if(!request()->routeIs('categories.index') && session('error'))
+        @if(!request()->routeIs('categories.index') && !request()->routeIs('vente.*') && session('error'))
             <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 mb-3" role="alert">
                 <i class="bi bi-x-circle-fill"></i>
                 {{ session('error') }}
@@ -750,6 +757,10 @@
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const saleToast = document.getElementById('saleFlashToast');
+        if (saleToast) new bootstrap.Toast(saleToast, { delay: 5000 }).show();
+    </script>
 
     @stack('scripts')
 </body>

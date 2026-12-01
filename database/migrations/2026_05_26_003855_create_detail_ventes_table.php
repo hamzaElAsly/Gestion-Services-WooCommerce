@@ -13,12 +13,20 @@ return new class extends Migration
     {
         Schema::create('detail_ventes', function (Blueprint $table) {
             $table->id('id_detail');
+
             $table->foreignId('id_vente')->constrained('ventes', 'id_vente')->cascadeOnDelete();
-            $table->foreignId('id_produit')->constrained('produits', 'id_produit')->onDelete('restrict');
-            $table->string('nom_produit', 150);
+
+            $table->foreignId('id_produit')->nullable()
+            ->constrained('produits', 'id_produit')->nullOnDelete();
+
+            $table->string('nom_produit', 255);
+            $table->string('nom_produit_libre', 255)->nullable();
+            $table->enum('type_ligne', ['stock', 'libre'])->default('stock');
+
             $table->integer('quantite');
-            $table->decimal('prix_vente', 10, 2);
-            $table->decimal('prix_total', 10, 2);
+            $table->decimal('prix_vente', 12, 2);
+            $table->decimal('prix_total', 12, 2);
+
             $table->timestamps();
         });
     }

@@ -18,6 +18,7 @@ class GestionStock extends Model
         'date_mouvement',
         'description',
         'id_historique',
+        'id_vente',
     ];
 
     protected $casts = [
@@ -32,6 +33,11 @@ class GestionStock extends Model
     public function historique()
     {
         return $this->belongsTo(Historique::class, 'id_historique', 'id_historique');
+    }
+
+    public function vente()
+    {
+        return $this->belongsTo(Vente::class, 'id_vente', 'id_vente');
     }
 
     public function getTypeBadgeAttribute(): string

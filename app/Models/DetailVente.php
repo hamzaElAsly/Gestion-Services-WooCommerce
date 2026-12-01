@@ -12,6 +12,8 @@ class DetailVente extends Model
     protected $fillable = [
         'id_vente',
         'id_produit',
+        'nom_produit_libre',
+        'type_ligne',
         'nom_produit',
         'quantite',
         'prix_vente',

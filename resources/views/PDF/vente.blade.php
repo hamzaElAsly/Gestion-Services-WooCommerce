@@ -131,7 +131,7 @@
     <div class="header">
         <div class="header-left">
             <div class="company-name">
-                <img src="{{ public_path('storage/images/Logo.png') }}" alt="Logo" style="height: 80px;">
+            <img src="{{ public_path('images/Logo.png') }}" alt="Logo" style="height: 80px;">
             </div>
             <div class="company-sub">Ste. CHARRAK TECHNOLOGY</div>
             <div class="company-sub" style="margin-top: 8px;">📍 Fès, Maroc</div>
@@ -161,15 +161,15 @@
                 <th style="width:5%">#</th>
                 <th style="width:50%">Désignation</th>
                 <th class="c" style="width:12%">Qté</th>
-                <th class="r" style="width:16%">P.U. (MAD)</th>
-                <th class="r" style="width:17%">Total (MAD)</th>
+                <th class="r" style="width:16%">P.U. HT (MAD)</th>
+                <th class="r" style="width:17%">Sous-total HT (MAD)</th>
             </tr>
         </thead>
         <tbody>
             @foreach($vente->details as $i => $d)
             <tr>
                 <td style="color:#94a3b8;">{{ $i + 1 }}</td>
-                <td style="font-weight:600;">{{ $d->nom_produit }}</td>
+                <td style="font-weight:600;">{{ $d->nom_produit_libre ?: $d->nom_produit }}</td>
                 <td class="td-c">{{ $d->quantite }}</td>
                 <td class="td-r">{{ number_format($d->prix_vente, 2) }}</td>
                 <td class="td-r" style="font-weight:bold;">{{ number_format($d->prix_total, 2) }}</td>
@@ -191,17 +191,16 @@
         </div>
         <div class="totaux-right">
             <div class="total-row">
-                <div class="total-lbl">Sous-total produits</div>
+                <div class="total-lbl">Produits HT</div>
                 <div class="total-val">{{ number_format($vente->details->sum('prix_total'), 2) }}</div>
             </div>
             <div class="total-row">
                 <div class="total-lbl">Frais / Charges</div>
                 <div class="total-val">+ {{ number_format($vente->charges, 2) }}</div>
             </div>
-            <div class="total-final">
-                <div class="tf-lbl">TOTAL À PAYER</div>
-                <div class="tf-val">{{ number_format($vente->montant_total, 2) }} MAD</div>
-            </div>
+            <div class="total-row"><div class="total-lbl">Montant total HT</div><div class="total-val">{{ number_format($vente->montant_ht, 2) }} MAD</div></div>
+            <div class="total-row"><div class="total-lbl">TVA ({{ number_format($vente->taux_tva, 2) }} %)</div><div class="total-val">{{ number_format($vente->montant_tva, 2) }} MAD</div></div>
+            <div class="total-final"><div class="tf-lbl">TOTAL TTC</div><div class="tf-val">{{ number_format($vente->montant_ttc, 2) }} MAD</div></div>
         </div>
     </div>
 

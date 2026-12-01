@@ -2,331 +2,157 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\DetailVente;
-use App\Models\GestionStock;
 use App\Models\Produit;
 use App\Models\Vente;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use App\Services\VenteService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use DomainException;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Throwable;
 
 class VenteController extends Controller
 {
     public function index(Request $request)
     {
         $query = Vente::with('details')->latest();
-
-        // Filtre par nom client
-        if ($request->filled('search')) {
-            $query->where('nom_client', 'like', '%' . $request->search . '%');
-        }
-
-        // Filtre par période
+        if ($request->filled('search')) $query->where('nom_client', 'like', '%' . $request->search . '%');
         if ($request->filled('date_debut') && $request->filled('date_fin')) {
-            $query->whereBetween('created_at', [
-                $request->date_debut . ' 00:00:00',
-                $request->date_fin   . ' 23:59:59',
-            ]);
+            $query->whereBetween('created_at', [$request->date_debut . ' 00:00:00', $request->date_fin . ' 23:59:59']);
         }
-
-        // Filtre mois / année
         if ($request->filled('mois') && $request->filled('annee')) {
-            $query->whereMonth('created_at', $request->mois)
-                  ->whereYear('created_at',  $request->annee);
+            $query->whereMonth('created_at', $request->mois)->whereYear('created_at', $request->annee);
         }
 
-        $ventes      = $query->paginate(15)->withQueryString();
-        $totalFiltré = $query->sum('montant_total');
+        $totalFiltre = (clone $query)->sum('montant_total');
+        $ventes = $query->paginate(15)->withQueryString();
 
-        return view('vente.index', compact('ventes', 'totalFiltré'));
+        return view('vente.index', compact('ventes', 'totalFiltre'));
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // CREATE
-    // ─────────────────────────────────────────────────────────────
     public function create()
     {
-        // On charge TOUS les produits (pas seulement ceux en stock)
-        // pour que l'admin voie aussi les ruptures et prenne une décision.
-        // On trie : stock disponible en premier, rupture ensuite.
-        $produits = Produit::orderByDesc('quantite_stock')
-                           ->orderBy('nom_produit')
-                           ->get();
-
-        return view('vente.create', compact('produits'));
+        $lignesInitiales = old('produits', []);
+        return view('vente.create', compact('lignesInitiales'));
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // STORE
-    // ─────────────────────────────────────────────────────────────
-    public function store(Request $request)
+    public function store(Request $request, VenteService $ventes)
     {
-        $request->validate([
-            'nom_client'            => 'nullable|string|max:150',
-            'charges'               => 'nullable|numeric|min:0',
-            'produits'              => 'required|array|min:1',
-            'produits.*.id_produit' => 'required|exists:produits,id_produit',
-            'produits.*.quantite'   => 'required|integer|min:1',
-        ], [
-            'produits.required'     => 'Veuillez ajouter au moins un produit.',
-            'produits.min'          => 'Veuillez ajouter au moins un produit.',
-            'produits.*.id_produit.required' => 'Le produit est obligatoire.',
-            'produits.*.quantite.required'   => 'La quantité est obligatoire.',
-        ]);
-
-        DB::beginTransaction();
+        $data = $this->validatedSale($request);
         try {
-            /* ── 1. Vérification stock avant toute écriture ── */
-            $lignesProduits = array_values(
-                array_filter($request->input('produits', []), fn($l) => !empty($l['id_produit']))
-            );
-
-            foreach ($lignesProduits as $item) {
-                $produit = Produit::findOrFail($item['id_produit']);
-                if ($produit->quantite_stock < (int) $item['quantite']) {
-                    throw new \Exception(
-                        "Stock insuffisant pour « {$produit->nom_produit} ». "
-                        . "Disponible : {$produit->quantite_stock} — Demandé : {$item['quantite']}"
-                    );
-                }
-            }
-
-            /* ── 2. Création de la vente ── */
-            $vente = Vente::create([
-                'nom_client'    => $request->nom_client ?? '',
-                'charges'       => $request->charges ?? 0,
-                'montant_total' => 0,
-            ]);
-
-            /* ── 3. Lignes produits ── */
-            $total = 0;
-
-            foreach ($lignesProduits as $item) {
-                $produit  = Produit::findOrFail($item['id_produit']);
-                $qty      = (int) $item['quantite'];
-                // $prix     = $produit->prix_vente;
-                $prix = (float) $item['prixVente'];
-                $prixLigne = $prix * $qty;
-
-                DetailVente::create([
-                    'id_vente'    => $vente->id_vente,
-                    'id_produit'  => $produit->id_produit,
-                    'nom_produit' => $produit->nom_produit,   // snapshot
-                    'quantite'    => $qty,
-                    'prix_vente'  => $prix,
-                    'prix_total'  => $prixLigne,
-                ]);
-
-                // Décrémenter stock + mouvement
-                $produit->decrement('quantite_stock', $qty);
-                GestionStock::create([
-                    'id_produit'     => $produit->id_produit,
-                    'type_mouvement' => 'SORTIE',
-                    'quantite'       => $qty,
-                    'description'    => "Vente #{$vente->id_vente} — {$vente->nom_client}",
-                ]);
-
-                $total += $prixLigne;
-            }
-
-            /* ── 4. Montant total = produits + charges ── */
-            $vente->update(['montant_total' => $total + $vente->charges]);
-
-            DB::commit();
-
-            return redirect()
-                ->route('vente.show', $vente->id_vente)
-                ->with('success', 'Vente enregistrée avec succès.');
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return back()->withInput()->with('error', $e->getMessage());
+            $vente = $ventes->create($data);
+            return redirect()->route('vente.show', $vente)->with('success', 'Vente enregistrée avec succès.');
+        } catch (DomainException $exception) {
+            return back()->withInput()->with('error', $exception->getMessage());
+        } catch (Throwable $exception) {
+            report($exception);
+            return back()->withInput()->with('error', 'La vente n’a pas pu être enregistrée. Aucun stock n’a été modifié.');
         }
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // SHOW
-    // ─────────────────────────────────────────────────────────────
     public function show(string $id)
     {
         $vente = Vente::with('details')->findOrFail($id);
         return view('vente.show', compact('vente'));
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // EDIT
-    // ─────────────────────────────────────────────────────────────
     public function edit(string $id)
     {
-        $vente    = Vente::with('details')->findOrFail($id);
-        $produits = Produit::orderByDesc('quantite_stock')
-                           ->orderBy('nom_produit')
-                           ->get();
+        $vente = Vente::with('details')->findOrFail($id);
+        $lignesInitiales = old('produits', $vente->details->map(fn ($detail) => [
+            'type_ligne' => $detail->type_ligne ?: 'stock',
+            'id_produit' => $detail->id_produit,
+            'nom_produit' => $detail->nom_produit,
+            'nom_produit_libre' => $detail->nom_produit_libre,
+            'quantite' => $detail->quantite,
+            'prix_unitaire' => $detail->prix_vente,
+        ])->all());
 
-        return view('vente.edit', compact('vente', 'produits'));
+        return view('vente.edit', compact('vente', 'lignesInitiales'));
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // UPDATE
-    // ─────────────────────────────────────────────────────────────
-    public function update(Request $request, string $id)
+    public function update(Request $request, string $id, VenteService $ventes)
     {
-        $vente = Vente::with('details')->findOrFail($id);
-        $request->validate([
-            'nom_client'            => 'nullable|string|max:150',
-            'charges'               => 'nullable|numeric|min:0',
-            'produits'              => 'required|array|min:1',
-            'produits.*.id_produit' => 'required|exists:produits,id_produit',
-            'produits.*.quantite'   => 'required|integer|min:1',
-        ], [
-            'produits.required'     => 'Veuillez ajouter au moins un produit.',
-            'produits.min'          => 'Veuillez ajouter au moins un produit.',
-            'produits.*.id_produit.required' => 'Le produit est obligatoire.',
-            'produits.*.quantite.required'   => 'La quantité est obligatoire.',
-        ]);
-
-        DB::beginTransaction();
+        $data = $this->validatedSale($request);
+        $vente = Vente::findOrFail($id);
         try {
-            /* ── 1. Restaurer le stock des anciennes lignes ── */
-            foreach ($vente->details as $detail) {
-                $produit = Produit::find($detail->id_produit);
-                if ($produit) {
-                    $produit->increment('quantite_stock', $detail->quantite);
-                    GestionStock::create([
-                        'id_produit'     => $produit->id_produit,
-                        'type_mouvement' => 'ENTREE',
-                        'quantite'       => $detail->quantite,
-                        'description'    => "Correction vente #{$vente->id_vente}",
-                    ]);
-                }
-                $detail->delete();
-            }
-
-            /* ── 2. Vérification stock nouvelles lignes ── */
-            $lignesProduits = array_values(
-                array_filter($request->input('produits', []), fn($l) => !empty($l['id_produit']))
-            );
-
-            foreach ($lignesProduits as $item) {
-                $produit = Produit::findOrFail($item['id_produit']);
-                if ($produit->quantite_stock < (int) $item['quantite']) {
-                    throw new \Exception(
-                        "Stock insuffisant pour « {$produit->nom_produit} ». "
-                        . "Disponible : {$produit->quantite_stock}"
-                    );
-                }
-            }
-
-            /* ── 3. Recréer les nouvelles lignes ── */
-            $total = 0;
-
-            foreach ($lignesProduits as $item) {
-                $produit   = Produit::findOrFail($item['id_produit']);
-                $qty       = (int) $item['quantite'];
-                // $prix      = $produit->prix_vente;
-                $prix = (float) $item['prixVente'];
-                $prixLigne = $prix * $qty;
-
-                DetailVente::create([
-                    'id_vente'    => $vente->id_vente,
-                    'id_produit'  => $produit->id_produit,
-                    'nom_produit' => $produit->nom_produit,
-                    'quantite'    => $qty,
-                    'prix_vente'  => $prix,
-                    'prix_total'  => $prixLigne,
-                ]);
-
-                $produit->decrement('quantite_stock', $qty);
-                GestionStock::create([
-                    'id_produit'     => $produit->id_produit,
-                    'type_mouvement' => 'SORTIE',
-                    'quantite'       => $qty,
-                    'description'    => "Mise à jour vente #{$vente->id_vente} — {$vente->nom_client}",
-                ]);
-
-                $total += $prixLigne;
-            }
-
-            /* ── 4. Mise à jour de la vente ── */
-            $vente->update([
-                'nom_client'    => $request->nom_client ?? '',
-                'charges'       => $request->charges ?? 0,
-                'montant_total' => $total + ($request->charges ?? 0),
-            ]);
-
-            DB::commit();
-
-            return redirect()
-                ->route('vente.show', $vente->id_vente)
-                ->with('success', 'Vente mise à jour avec succès.');
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return back()->withInput()->with('error', $e->getMessage());
+            $ventes->update($vente, $data);
+            return redirect()->route('vente.show', $vente)->with('success', 'Vente mise à jour avec succès.');
+        } catch (DomainException $exception) {
+            return back()->withInput()->with('error', $exception->getMessage());
+        } catch (Throwable $exception) {
+            report($exception);
+            return back()->withInput()->with('error', 'La vente n’a pas pu être modifiée. Aucun changement n’a été conservé.');
         }
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // DESTROY
-    // ─────────────────────────────────────────────────────────────
-    public function destroy(string $id)
+    public function destroy(string $id, VenteService $ventes)
     {
-        $vente = Vente::with('details')->findOrFail($id);
-
-        DB::beginTransaction();
+        $vente = Vente::findOrFail($id);
         try {
-            // Restaurer le stock
-            foreach ($vente->details as $detail) {
-                $produit = Produit::find($detail->id_produit);
-                if ($produit) {
-                    $produit->increment('quantite_stock', $detail->quantite);
-                    GestionStock::create([
-                        'id_produit'     => $produit->id_produit,
-                        'type_mouvement' => 'ENTREE',
-                        'quantite'       => $detail->quantite,
-                        'description'    => "Annulation vente #{$vente->id_vente}",
-                    ]);
-                }
-            }
-
-            $vente->delete();
-            DB::commit();
-
-            return redirect()
-                ->route('vente.index')
-                ->with('success', 'Vente supprimée. Stock restauré automatiquement.');
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return back()->with('error', 'Erreur : ' . $e->getMessage());
+            $ventes->delete($vente);
+            return redirect()->route('vente.index')->with('success', 'Vente supprimée. Stock restauré automatiquement.');
+        } catch (Throwable $exception) {
+            report($exception);
+            return back()->with('error', 'La vente n’a pas pu être supprimée. Aucun changement n’a été conservé.');
         }
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // IMPRESSION PDF
-    // ─────────────────────────────────────────────────────────────
     public function imprimerTicket(string $id)
     {
         $vente = Vente::with('details')->findOrFail($id);
         $entreprise = config('entreprise');
-
-        $pdf = Pdf::loadView('pdf.vente', compact('vente', 'entreprise'))
-                  ->setPaper('a4', 'portrait');
-
-        return $pdf->download("vente-{$vente->id_vente}.pdf");
+        return Pdf::loadView('PDF.vente', compact('vente', 'entreprise'))
+            ->setPaper('a4', 'portrait')
+            ->download("vente-{$vente->id_vente}.pdf");
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // API — Info produit (AJAX)
-    // ─────────────────────────────────────────────────────────────
     public function getProduitInfo(Produit $produit)
     {
         return response()->json([
-            'id_produit'     => $produit->id_produit,
-            'nom_produit'    => $produit->nom_produit,
-            'prix_vente'     => $produit->prix_vente,
+            'id_produit' => $produit->id_produit,
+            'nom_produit' => $produit->nom_produit,
+            'prix_vente' => $produit->prix_vente,
             'quantite_stock' => $produit->quantite_stock,
-            'statut_stock'   => $produit->statut_stock,
+            'statut_stock' => $produit->statut_stock,
+        ]);
+    }
+
+    public function searchProducts(Request $request)
+    {
+        $term = trim((string) $request->query('q', ''));
+        if (mb_strlen($term) < 1) return response()->json(['data' => []]);
+
+        $products = Produit::query()
+            ->whereRaw('LOWER(nom_produit) LIKE ?', ['%' . mb_strtolower($term) . '%'])
+            ->orderBy('nom_produit')
+            ->limit(12)
+            ->get(['id_produit', 'nom_produit', 'prix_vente', 'quantite_stock']);
+
+        return response()->json(['data' => $products]);
+    }
+
+    private function validatedSale(Request $request): array
+    {
+        $request->mergeIfMissing(['taux_tva' => 0, 'charges' => 0]);
+
+        return $request->validate([
+            'nom_client' => ['nullable', 'string', 'max:150'],
+            'charges' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
+            'taux_tva' => ['required', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
+            'produits' => ['required', 'array', 'min:1'],
+            'produits.*.type_ligne' => ['required', Rule::in(['stock', 'libre'])],
+            'produits.*.id_produit' => ['required_if:produits.*.type_ligne,stock', 'nullable', 'integer', 'exists:produits,id_produit'],
+            'produits.*.nom_produit_libre' => ['required_if:produits.*.type_ligne,libre', 'nullable', 'string', 'max:255'],
+            'produits.*.quantite' => ['required', 'integer', 'min:1'],
+            'produits.*.prix_unitaire' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
+        ], [
+            'produits.required' => 'Veuillez ajouter au moins une ligne à la vente.',
+            'produits.min' => 'Veuillez ajouter au moins une ligne à la vente.',
+            'produits.*.id_produit.required_if' => 'Sélectionnez un produit du stock.',
+            'produits.*.nom_produit_libre.required_if' => 'Saisissez la désignation du produit libre.',
+            'produits.*.quantite.min' => 'La quantité doit être supérieure à zéro.',
+            'taux_tva.max' => 'Le taux de TVA ne peut pas dépasser 100 %.',
         ]);
     }
 }

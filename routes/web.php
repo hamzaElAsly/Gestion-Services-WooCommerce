@@ -58,6 +58,7 @@ Route::middleware(['auth'])->group(function () {
     // Ventes
     Route::resource('vente', VenteController::class);
     Route::get('vente/{id}/imprimer', [VenteController::class, 'imprimerTicket'])->name('vente.imprimer');
+    Route::get('/api/vente/produits', [VenteController::class, 'searchProducts'])->name('api.vente.produits');
     Route::get('/api/vente/produit/{produit}', [VenteController::class, 'getProduitInfo'])->name('api.vente.produit');
     
     // Gestion du stock
