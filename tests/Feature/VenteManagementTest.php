@@ -57,7 +57,12 @@ class VenteManagementTest extends TestCase
             ->assertSee('Rechercher ou saisir un produit...')
             ->assertDontSee('Ajouter un produit du stock')
             ->assertDontSee('Ajouter un produit libre')
-            ->assertSee('table-responsive')
+            ->assertSee('sale-lines-wrap')
+            ->assertSee('sale-summary-grid')
+            ->assertSee('position:fixed')
+            ->assertDontSee('col-lg-8')
+            ->assertDontSee('col-lg-4')
+            ->assertDontSee('position-sticky')
             ->assertSee('name="taux_tva"', false)
             ->assertSee('value="0.00"', false);
     }
