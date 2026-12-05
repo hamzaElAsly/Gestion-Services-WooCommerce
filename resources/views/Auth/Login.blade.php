@@ -143,7 +143,7 @@
                 <input type="email" id="email" name="email"
                        class="fi {{ $errors->has('email') ? 'err' : '' }}"
                        placeholder="vous@exemple.ma"
-                       value="{{ old('email', 'admin@gestpro.ma') }}"
+                       value="{{ old('email') }}"
                        autocomplete="email" required autofocus>
             </div>
         </div>

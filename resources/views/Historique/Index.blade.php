@@ -25,7 +25,25 @@
   <!-- Filtres -->
   <div class="card mb-4">
     <div class="card-body py-3">
-      <form method="GET" class="row g-2 align-items-end">
+      <form method="GET" action="{{ route('historique.index') }}" class="row g-3 align-items-end">
+        <div class="col-12">
+          <div class="row g-2 align-items-end">
+            <div class="col-12 col-sm-6 col-lg-3">
+              <label for="date_debut" class="form-label">Date de début</label>
+              <input id="date_debut" type="date" name="date_debut" class="form-control form-control-sm" value="{{ request('date_debut') }}">
+              @error('date_debut') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+              <label for="date_fin" class="form-label">Date de fin</label>
+              <input id="date_fin" type="date" name="date_fin" class="form-control form-control-sm" value="{{ request('date_fin') }}">
+              @error('date_fin') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+            </div>
+            <div class="col-12 col-lg-auto d-flex gap-2 justify-content-center justify-content-lg-start"> {{-- col-12 col-lg-auto d-flex gap-2 --}}
+              <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-funnel me-1"></i>Filtrer</button>
+              <a href="{{ route('historique.index') }}" class="btn btn-light btn-sm"><i class="bi bi-arrow-counterclockwise me-1"></i>Réinitialiser</a>
+            </div>
+          </div>
+        </div>
         <div class="col-md-3">
           <label class="form-label">Client</label>
           <select name="client_id" class="form-select form-select-sm">
@@ -69,8 +87,7 @@
         </div>
         <div class="col-md-3">
           <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary btn-sm">Filtrer</button>
-            <a href="{{ route('historique.index') }}" class="btn btn-light btn-sm">Réinitialiser</a>
+            <button type="submit" class="btn btn-outline-primary btn-sm">Appliquer les autres filtres</button>
           </div>
         </div>
       </form>
@@ -155,7 +172,14 @@
             <tr>
               <td colspan="8" class="text-center py-5 text-muted">
                 <i class="bi bi-inbox" style="font-size:2.5rem;display:block;opacity:.3;margin-bottom:10px;"></i>
-                Aucun service trouvé avec ces filtres.
+                @if (request()->filled('date_debut') || request()->filled('date_fin'))
+                  <div>Aucun historique trouvé pour la période sélectionnée.</div>
+                  <a href="{{ route('historique.index') }}" class="btn btn-light btn-sm mt-3">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>Réinitialiser les filtres
+                  </a>
+                @else
+                  Aucun service trouvé avec ces filtres.
+                @endif
               </td>
             </tr>
           @endforelse

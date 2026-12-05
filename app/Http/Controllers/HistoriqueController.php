@@ -17,6 +17,15 @@ class HistoriqueController extends Controller
 {
     public function index(Request $request)
     {
+        $filtres = $request->validate([
+            'date_debut' => ['nullable', 'date_format:Y-m-d'],
+            'date_fin' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_debut'],
+        ], [
+            'date_debut.date_format' => 'La date de début doit être une date valide.',
+            'date_fin.date_format' => 'La date de fin doit être une date valide.',
+            'date_fin.after_or_equal' => 'La date de fin doit être supérieure ou égale à la date de début.',
+        ]);
+
         $query = Historique::with(['client', 'details'])
             ->orderBy('date_service', 'desc');
 
@@ -27,9 +36,10 @@ class HistoriqueController extends Controller
         if ($request->filled('mois') && $request->filled('annee')) {
             $query->whereMonth('date_service', $request->mois)
                   ->whereYear('date_service', $request->annee);
-        } elseif ($request->filled('date_debut') && $request->filled('date_fin')) {
-            $query->whereBetween('date_service', [$request->date_debut, $request->date_fin]);
         }
+
+        $query->when($filtres['date_debut'] ?? null, fn ($query, $date) => $query->whereDate('date_service', '>=', $date))
+            ->when($filtres['date_fin'] ?? null, fn ($query, $date) => $query->whereDate('date_service', '<=', $date));
 
         if ($request->filled('statut')) {
             $query->where('statut', $request->statut);
@@ -38,7 +48,7 @@ class HistoriqueController extends Controller
         $historiques = $query->paginate(15)->withQueryString();
         $clients = Client::orderBy('nom')->get();
 
-        $totalFiltré = $query->sum('montant_total');
+        $totalFiltré = (clone $query)->sum('montant_total');
 
         return view('historique.index', compact('historiques', 'clients', 'totalFiltré'));
     }
