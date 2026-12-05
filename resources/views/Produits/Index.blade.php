@@ -37,6 +37,15 @@
           </select>
         </div>
         <div class="col-md-3">
+          <select name="id_fournisseur" class="form-select form-select-sm" aria-label="Filtrer par fournisseur">
+            <option value="">Tous les fournisseurs</option>
+            <option value="none" @selected(request('id_fournisseur') === 'none')>Sans fournisseur</option>
+            @foreach($fournisseurs as $fournisseur)
+              <option value="{{ $fournisseur->id_fournisseur }}" @selected(request('id_fournisseur') == $fournisseur->id_fournisseur)>{{ $fournisseur->nom_ste }}</option>
+            @endforeach
+          </select>
+        </div>
+        <div class="col-md-3">
           <div class="d-flex gap-2">
             <button type="submit" class="btn btn-primary btn-sm">Filtrer</button>
             <a href="{{ route('produits.index') }}" class="btn btn-light btn-sm">Réinitialiser</a>
@@ -54,6 +63,7 @@
             <th>#</th>
             <th colspan="2">Produit</th>
             <th>Catégorie</th>
+            <th>Fournisseur</th>
             <th class="text-end">Prix Unitaire</th>
             <th class="text-end">Prix de Vente</th>
             <th class="text-center">Stock Actuel</th>
@@ -74,6 +84,7 @@
                 @endif
               </td>
               <td><span class="badge bg-light text-dark border">{{ $produit->categorie->nom_categorie ?? '—' }}</span></td>
+              <td>{{ $produit->fournisseur->nom_ste ?? 'Non renseigné' }}</td>
               <td class="text-end money">{{ number_format($produit->prix_unitaire, 1) }} MAD</td>
               <td class="text-end money">{{ number_format($produit->prix_vente, 1) }} MAD</td>
               <td class="text-center">
@@ -133,6 +144,11 @@
                         <input type="number" name="quantite" class="form-control" min="1" value="1" required>
                       </div>
                       <div class="mb-3">
+                        <label class="form-label">Prix d'achat unitaire au moment de l'entrée (MAD)</label>
+                        <input type="number" name="prix_achat_unitaire" class="form-control" min="0" step="0.01" value="{{ $produit->prix_unitaire }}">
+                        <div class="form-text">Fournisseur associé : {{ $produit->fournisseur->nom_ste ?? 'Non renseigné' }}</div>
+                      </div>
+                      <div class="mb-3">
                         <label class="form-label">Description</label>
                         <input type="text" name="description" class="form-control"
                           placeholder="Réapprovisionnement...">
@@ -151,7 +167,7 @@
 
           @empty
             <tr>
-              <td colspan="8" class="text-center py-5 text-muted">
+              <td colspan="11" class="text-center py-5 text-muted">
                 <i class="bi bi-box-seam" style="font-size:2.5rem;display:block;opacity:.3;margin-bottom:10px;"></i>
                 Aucun produit trouvé.
               </td>

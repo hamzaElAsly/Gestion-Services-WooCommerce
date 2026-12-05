@@ -41,6 +41,19 @@
                         @error('id_categorie')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
 
+                    <div class="mb-3">
+                        <label for="fournisseurSearch" class="form-label">Fournisseur (facultatif)</label>
+                        <div class="input-group">
+                            <input id="fournisseurSearch" type="search" class="form-control" placeholder="Rechercher un fournisseur">
+                            <select id="id_fournisseur" name="id_fournisseur" class="form-select @error('id_fournisseur') is-invalid @enderror" aria-label="Fournisseur">
+                                <option value="">Aucun fournisseur</option>
+                                @foreach($fournisseurs as $fournisseur)<option value="{{ $fournisseur->id_fournisseur }}" @selected(old('id_fournisseur') == $fournisseur->id_fournisseur)>{{ $fournisseur->nom_ste }}</option>@endforeach
+                            </select>
+                            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#quickFournisseurModal" title="Ajouter un fournisseur"><i class="bi bi-plus-lg"></i></button>
+                        </div>
+                        @error('id_fournisseur')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                    </div>
+
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
                             <label class="form-label">Prix unitaire (MAD) <span class="text-danger">*</span></label>
@@ -96,4 +109,5 @@
         </div>
     </div>
 </div>
+@include('Fournisseurs._quick-create')
 @endsection

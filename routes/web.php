@@ -10,6 +10,7 @@ use App\Http\Controllers\StockController;
 use App\Http\Controllers\DevisController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\VenteController;
+use App\Http\Controllers\FournisseurController;
 
 /*
 |--------------------------------------------------------------------------
@@ -41,6 +42,12 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('produits', ProduitController::class);
     Route::post('/produits/{produit}/ajouter-stock', [ProduitController::class, 'ajouterStock'])
         ->name('produits.ajouter-stock');
+
+    // Fournisseurs
+    Route::post('/fournisseurs/creation-rapide', [FournisseurController::class, 'quickStore'])
+        ->name('fournisseurs.quick-store');
+    Route::resource('fournisseurs', FournisseurController::class)
+        ->only(['index', 'store', 'show', 'update', 'destroy']);
 
     // Historique des services
     Route::resource('historique', HistoriqueController::class);

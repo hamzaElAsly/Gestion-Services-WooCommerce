@@ -51,7 +51,7 @@ class StockController extends Controller
             'stock_normal' => $produits->where('statut_stock', 'normal')->count(),
             'stock_faible' => $produits->where('statut_stock', 'faible')->count(),
             'stock_rupture' => $produits->where('statut_stock', 'rupture')->count(),
-            'valeur_totale' => $produits->sum(fn($p) => $p->prix_vente * $p->quantite_stock),
+            'valeur_totale' => $produits->sum(fn ($p) => $p->prix_vente * $p->quantite_stock),
         ];
 
         return view('stock.etat', compact('produits', 'stats'));
@@ -63,12 +63,16 @@ class StockController extends Controller
             'id_produit' => 'required|exists:produits,id_produit',
             'quantite' => 'required|integer|min:1',
             'description' => 'nullable|string|max:255',
+            'prix_achat_unitaire' => 'nullable|numeric|min:0',
         ]);
 
         $produit = Produit::findOrFail($validated['id_produit']);
         $produit->incrementerStock(
             $validated['quantite'],
-            $validated['description'] ?? 'Entrée de stock manuelle'
+            $validated['description'] ?? 'Entrée de stock manuelle',
+            $produit->id_fournisseur,
+            (float) ($validated['prix_achat_unitaire'] ?? $produit->prix_unitaire),
+            (float) $produit->prix_vente
         );
 
         return redirect()->back()

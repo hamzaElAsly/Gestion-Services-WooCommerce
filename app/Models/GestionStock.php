@@ -19,15 +19,20 @@ class GestionStock extends Model
         'description',
         'id_historique',
         'id_vente',
+        'id_fournisseur',
+        'prix_achat_unitaire',
+        'prix_vente_unitaire',
     ];
 
     protected $casts = [
         'date_mouvement' => 'datetime',
+        'prix_achat_unitaire' => 'decimal:2',
+        'prix_vente_unitaire' => 'decimal:2',
     ];
 
     public function produit()
     {
-        return $this->belongsTo(Produit::class, 'id_produit', 'id_produit');
+        return $this->belongsTo(Produit::class, 'id_produit', 'id_produit')->withTrashed();
     }
 
     public function historique()
@@ -38,6 +43,11 @@ class GestionStock extends Model
     public function vente()
     {
         return $this->belongsTo(Vente::class, 'id_vente', 'id_vente');
+    }
+
+    public function fournisseur()
+    {
+        return $this->belongsTo(Fournisseur::class, 'id_fournisseur', 'id_fournisseur');
     }
 
     public function getTypeBadgeAttribute(): string

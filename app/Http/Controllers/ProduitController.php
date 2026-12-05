@@ -2,37 +2,54 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Produit;
 use App\Models\Categorie;
+use App\Models\Fournisseur;
+use App\Models\Produit;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ProduitController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Produit::with('categorie');
-        if ($request->filled('search')) { $query->where('nom_produit', 'LIKE', "%{$request->search}%"); }
+        $query = Produit::with(['categorie', 'fournisseur']);
+        if ($request->filled('search')) {
+            $query->where('nom_produit', 'LIKE', "%{$request->search}%");
+        }
+        if ($request->filled('id_fournisseur')) {
+            $request->id_fournisseur === 'none'
+                ? $query->whereNull('id_fournisseur')
+                : $query->where('id_fournisseur', $request->id_fournisseur);
+        }
         if ($request->filled('stock')) {
-            match($request->stock) {
+            match ($request->stock) {
                 'faible' => $query->stockFaible()->where('quantite_stock', '>', 0),
                 'rupture' => $query->enRupture(),
                 'normal' => $query->whereColumn('quantite_stock', '>', 'seuil_alerte'),
                 default => null,
             };
         }
-        $produits = $query->orderBy('nom_produit')->paginate(15)->withQueryString();
-        return view('produits.index', compact('produits'));
+        $produits = $query->orderBy('nom_produit')->orderBy('id_produit')->paginate(15)->withQueryString();
+        $fournisseurs = Fournisseur::orderBy('nom_ste')->get();
+
+        return view('produits.index', compact('produits', 'fournisseurs'));
     }
 
-    public function create() { $categories = Categorie::orderBy('nom_categorie')->get(); return view('Produits.Create', compact('categories')); }
+    public function create()
+    {
+        $categories = Categorie::orderBy('nom_categorie')->get();
+        $fournisseurs = Fournisseur::orderBy('nom_ste')->get();
+
+        return view('Produits.Create', compact('categories', 'fournisseurs'));
+    }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
             'nom_produit' => 'required|string|max:150',
             'id_categorie' => ['nullable', Rule::exists('categories', 'id_categorie')->whereNull('deleted_at')],
+            'id_fournisseur' => ['nullable', 'integer', Rule::exists('fournisseurs', 'id_fournisseur')],
             'prix_unitaire' => 'required|numeric|min:0',
             'prix_vente' => 'required|numeric|min:0|gte:prix_unitaire',
             'quantite_stock' => 'required|integer|min:0',
@@ -56,14 +73,18 @@ class ProduitController extends Controller
                 'type_mouvement' => 'ENTREE',
                 'quantite' => $validated['quantite_stock'],
                 'description' => 'Stock initial lors de la création du produit',
+                'id_fournisseur' => $produit->id_fournisseur,
+                'prix_achat_unitaire' => $produit->prix_unitaire,
+                'prix_vente_unitaire' => $produit->prix_vente,
             ]);
         }
+
         return redirect()->route('produits.index')->with('success', 'Produit ajouté avec succès.');
     }
 
     public function show(Produit $produit)
     {
-        $produit->load('categorie');
+        $produit->load(['categorie', 'fournisseur']);
         $mouvements = $produit->mouvementsStock()
             ->orderBy('date_mouvement', 'desc')
             ->paginate(20);
@@ -71,19 +92,35 @@ class ProduitController extends Controller
         return view('produits.show', compact('produit', 'mouvements'));
     }
 
-    public function edit(Produit $produit) { $categories = Categorie::orderBy('nom_categorie')->get(); return view('Produits.Edit', compact('produit', 'categories')); }
+    public function edit(Produit $produit)
+    {
+        $categories = Categorie::orderBy('nom_categorie')->get();
+        $fournisseurs = Fournisseur::orderBy('nom_ste')->get();
+
+        return view('Produits.Edit', compact('produit', 'categories', 'fournisseurs'));
+    }
 
     public function update(Request $request, Produit $produit)
     {
+        $request->merge(['id_fournisseur' => $request->input('id_fournisseur', $produit->id_fournisseur)]);
         $validated = $request->validate([
             'nom_produit' => 'required|string|max:150',
             'id_categorie' => ['nullable', Rule::exists('categories', 'id_categorie')->whereNull('deleted_at')],
+            'id_fournisseur' => ['nullable', 'integer', Rule::exists('fournisseurs', 'id_fournisseur')],
             'prix_unitaire' => 'required|numeric|min:0',
             'prix_vente' => 'required|numeric|min:0|gte:prix_unitaire',
             'quantite_stock' => 'required|integer|min:0',
             'seuil_alerte' => 'required|integer|min:0',
             'description' => 'nullable|string',
         ]);
+        $nouveauFournisseur = $validated['id_fournisseur'] ?? null;
+        if ((string) $nouveauFournisseur !== (string) $produit->id_fournisseur
+            && ($produit->quantite_stock > 0 || $produit->mouvementsStock()->exists())) {
+            throw ValidationException::withMessages([
+                'id_fournisseur' => 'Le fournisseur ne peut pas être modifié après la création de stock ou de mouvements. Créez un produit distinct pour un autre fournisseur.',
+            ]);
+        }
+
         $ancienStock = $produit->quantite_stock;
         $produit->update($validated);
 
@@ -94,6 +131,9 @@ class ProduitController extends Controller
                 'type_mouvement' => $diff > 0 ? 'ENTREE' : 'SORTIE',
                 'quantite' => abs($diff),
                 'description' => 'Ajustement manuel du stock',
+                'id_fournisseur' => $diff > 0 ? $produit->id_fournisseur : null,
+                'prix_achat_unitaire' => $diff > 0 ? $produit->prix_unitaire : null,
+                'prix_vente_unitaire' => $diff > 0 ? $produit->prix_vente : null,
             ]);
         }
 
@@ -103,6 +143,7 @@ class ProduitController extends Controller
     public function destroy(Produit $produit)
     {
         $produit->delete();
+
         return redirect()->route('produits.index')->with('success', 'Produit supprimé avec succès.');
     }
 
@@ -111,11 +152,16 @@ class ProduitController extends Controller
         $validated = $request->validate([
             'quantite' => 'required|integer|min:1',
             'description' => 'nullable|string|max:255',
+            'prix_achat_unitaire' => 'nullable|numeric|min:0',
         ]);
         $produit->incrementerStock(
             $validated['quantite'],
-            $validated['description'] ?? 'Ajout de stock'
+            $validated['description'] ?? 'Ajout de stock',
+            $produit->id_fournisseur,
+            (float) ($validated['prix_achat_unitaire'] ?? $produit->prix_unitaire),
+            (float) $produit->prix_vente
         );
+
         return redirect()->back()->with('success', "Stock mis à jour : +{$validated['quantite']} unités.");
     }
 }

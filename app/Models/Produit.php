@@ -15,6 +15,7 @@ class Produit extends Model
     protected $fillable = [
         'nom_produit',
         'id_categorie',
+        'id_fournisseur',
         'prix_unitaire',
         'prix_vente',
         'quantite_stock',
@@ -32,6 +33,11 @@ class Produit extends Model
     public function categorie()
     {
         return $this->belongsTo(Categorie::class, 'id_categorie', 'id_categorie');
+    }
+
+    public function fournisseur()
+    {
+        return $this->belongsTo(Fournisseur::class, 'id_fournisseur', 'id_fournisseur');
     }
 
     public function detailHistoriques()
@@ -61,8 +67,13 @@ class Produit extends Model
 
     public function getStatutStockAttribute(): string
     {
-        if ($this->quantite_stock === 0) return 'rupture';
-        if ($this->quantite_stock <= $this->seuil_alerte) return 'faible';
+        if ($this->quantite_stock === 0) {
+            return 'rupture';
+        }
+        if ($this->quantite_stock <= $this->seuil_alerte) {
+            return 'faible';
+        }
+
         return 'normal';
     }
 
@@ -85,8 +96,13 @@ class Produit extends Model
         return true;
     }
 
-    public function incrementerStock(int $quantite, string $description = ''): void
-    {
+    public function incrementerStock(
+        int $quantite,
+        string $description = '',
+        ?int $idFournisseur = null,
+        ?float $prixAchatUnitaire = null,
+        ?float $prixVenteUnitaire = null
+    ): void {
         $this->increment('quantite_stock', $quantite);
 
         GestionStock::create([
@@ -94,6 +110,9 @@ class Produit extends Model
             'type_mouvement' => 'ENTREE',
             'quantite' => $quantite,
             'description' => $description ?: 'Entrée de stock',
+            'id_fournisseur' => $idFournisseur,
+            'prix_achat_unitaire' => $prixAchatUnitaire,
+            'prix_vente_unitaire' => $prixVenteUnitaire,
         ]);
     }
 

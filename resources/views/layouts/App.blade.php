@@ -658,6 +658,10 @@
                 <i class="bi bi-tags-fill"></i> Catégories
             </a>
 
+            <a href="{{ route('fournisseurs.index') }}" class="nav-link {{ request()->routeIs('fournisseurs.*') ? 'active' : '' }}">
+                <i class="bi bi-truck"></i> Fournisseurs
+            </a>
+
             <a href="{{ route('devis.index') }}" class="nav-link {{ request()->routeIs('devis.*') ? 'active' : '' }}">
                 <i class="bi bi-box-seam-fill"></i> Devis
             </a>
