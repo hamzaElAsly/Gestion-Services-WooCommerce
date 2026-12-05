@@ -1,3 +1,4 @@
+.agents
 *.log
 .DS_Store
 .env
@@ -23,3 +24,4 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+# codex resume 01a2465e-be5d-7f13-9ace-e3dc7db5b6d0 

@@ -8,6 +8,7 @@ use App\Models\Produit;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use App\Services\ApprovisionnementService;
 
 class ProduitController extends Controller
 {
@@ -154,13 +155,14 @@ class ProduitController extends Controller
             'description' => 'nullable|string|max:255',
             'prix_achat_unitaire' => 'nullable|numeric|min:0',
         ]);
-        $produit->incrementerStock(
-            $validated['quantite'],
-            $validated['description'] ?? 'Ajout de stock',
-            $produit->id_fournisseur,
-            (float) ($validated['prix_achat_unitaire'] ?? $produit->prix_unitaire),
-            (float) $produit->prix_vente
-        );
+        app(ApprovisionnementService::class)->enregistrer([
+            'id_produit' => $produit->id_produit,
+            'id_fournisseur' => $produit->id_fournisseur,
+            'quantite' => $validated['quantite'],
+            'prix_achat_unitaire' => $validated['prix_achat_unitaire'] ?? $produit->prix_unitaire,
+            'prix_vente_unitaire' => $produit->prix_vente,
+            'description' => $validated['description'] ?? 'Ajout de stock',
+        ]);
 
         return redirect()->back()->with('success', "Stock mis à jour : +{$validated['quantite']} unités.");
     }

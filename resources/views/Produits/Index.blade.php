@@ -111,11 +111,9 @@
                   <a href="{{ route('produits.edit', $produit) }}" class="btn btn-sm btn-light" title="Modifier">
                     <i class="bi bi-pencil"></i>
                   </a>
-                  <!-- Ajouter Stock -->
-                  <button class="btn btn-sm btn-success" title="Ajouter stock" data-bs-toggle="modal"
-                    data-bs-target="#modalStock{{ $produit->id_produit }}">
+                  <a class="btn btn-sm btn-success" title="Nouvel approvisionnement" href="{{ route('stock.index', ['id_produit' => $produit->id_produit, 'fournisseur_id' => $produit->id_fournisseur ?? 'none', 'approvisionnement' => 1]) }}">
                     <i class="bi bi-plus"></i>
-                  </button>
+                  </a>
                   <form method="POST" action="{{ route('produits.destroy', $produit) }}"
                     onsubmit="return confirm('Supprimer ce produit ?')">
                     @csrf @method('DELETE')
@@ -126,44 +124,6 @@
                 </div>
               </td>
             </tr>
-
-            <!-- Modal Ajouter Stock -->
-            <div class="modal fade" id="modalStock{{ $produit->id_produit }}" tabindex="-1">
-              <div class="modal-dialog modal-sm">
-                <div class="modal-content">
-                  <div class="modal-header">
-                    <h6 class="modal-title">Ajouter Stock — {{ $produit->nom_produit }}</h6>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                  </div>
-                  <form method="POST" action="{{ route('produits.ajouter-stock', $produit) }}">
-                    @csrf
-                    <div class="modal-body">
-                      <p class="text-muted">Stock actuel : <strong>{{ $produit->quantite_stock }}</strong></p>
-                      <div class="mb-3">
-                        <label class="form-label">Quantité à ajouter</label>
-                        <input type="number" name="quantite" class="form-control" min="1" value="1" required>
-                      </div>
-                      <div class="mb-3">
-                        <label class="form-label">Prix d'achat unitaire au moment de l'entrée (MAD)</label>
-                        <input type="number" name="prix_achat_unitaire" class="form-control" min="0" step="0.01" value="{{ $produit->prix_unitaire }}">
-                        <div class="form-text">Fournisseur associé : {{ $produit->fournisseur->nom_ste ?? 'Non renseigné' }}</div>
-                      </div>
-                      <div class="mb-3">
-                        <label class="form-label">Description</label>
-                        <input type="text" name="description" class="form-control"
-                          placeholder="Réapprovisionnement...">
-                      </div>
-                    </div>
-                    <div class="modal-footer">
-                      <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Annuler</button>
-                      <button type="submit" class="btn btn-success btn-sm">
-                        <i class="bi bi-plus-lg me-1"></i> Ajouter
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            </div>
 
           @empty
             <tr>

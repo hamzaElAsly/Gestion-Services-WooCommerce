@@ -63,7 +63,10 @@ class FournisseurController extends Controller
 
         $approQuery = $fournisseur->approvisionnements()
             ->with('produit.categorie')
-            ->where('type_mouvement', 'ENTREE');
+            ->where('type_mouvement', 'ENTREE')
+            ->where(function (Builder $query) {
+                $query->whereNull('description')->orWhere('description', 'not like', 'Ajustement manuel du stock%');
+            });
         $filtres = $request->validate([
             'date_debut' => ['nullable', 'date_format:Y-m-d'],
             'date_fin' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_debut'],
@@ -75,7 +78,10 @@ class FournisseurController extends Controller
             ->when($filtres['supply_search'] ?? null, fn (Builder $q, string $name) => $q->whereHas('produit', fn (Builder $p) => $p->where('nom_produit', 'like', "%{$name}%")));
         $approvisionnements = $approQuery->orderByDesc('date_mouvement')->paginate(10, ['*'], 'supply_page')->withQueryString();
 
-        $tousApprovisionnements = $fournisseur->approvisionnements()->where('type_mouvement', 'ENTREE');
+        $tousApprovisionnements = $fournisseur->approvisionnements()->where('type_mouvement', 'ENTREE')
+            ->where(function (Builder $query) {
+                $query->whereNull('description')->orWhere('description', 'not like', 'Ajustement manuel du stock%');
+            });
         $stats = [
             'produits' => $fournisseur->produits()->count(),
             'stock' => (int) $fournisseur->produits()->sum('quantite_stock'),

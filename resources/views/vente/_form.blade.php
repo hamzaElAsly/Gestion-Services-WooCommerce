@@ -173,7 +173,7 @@
             idInput.value = product.id_produit;
             row.querySelector('.sale-type').value = 'stock';
             row.querySelector('.sale-price').value = Number(product.prix_vente).toFixed(2);
-            row.querySelector('.sale-stock').textContent = `Produit du stock · Stock disponible : ${product.quantite_stock}`;
+            row.querySelector('.sale-stock').textContent = `Produit #${product.id_produit} · ${product.fournisseur || 'Aucun fournisseur'} · Stock disponible : ${product.quantite_stock}`;
             row.querySelector('.sale-quantity').max = product.quantite_stock;
             row.dataset.stock = product.quantite_stock;
             hideSuggestions();
@@ -201,8 +201,8 @@
                     }
                     result.data.forEach(product => {
                         const button = document.createElement('button'); button.type = 'button'; button.className = 'sale-suggestion'; button.setAttribute('role', 'option');
-                        const title = document.createElement('span'); title.textContent = product.nom_produit;
-                        const details = document.createElement('small'); details.textContent = `${Number(product.prix_vente).toFixed(2)} MAD · Stock : ${product.quantite_stock}`;
+                        const title = document.createElement('span'); title.textContent = `${product.nom_produit} #${product.id_produit}`;
+                        const details = document.createElement('small'); details.textContent = `${product.fournisseur || 'Aucun fournisseur'}${product.categorie ? ` · ${product.categorie}` : ''} · ${Number(product.prix_vente).toFixed(2)} MAD · Stock : ${product.quantite_stock}`;
                         button.append(title, details); button.addEventListener('click', () => choose(product)); suggestions.append(button);
                     });
                     const free = document.createElement('button'); free.type = 'button'; free.className = 'sale-suggestion border-top text-muted';

@@ -81,21 +81,9 @@
           <i class="bi bi-plus-circle-fill me-2"></i>Réapprovisionner le Stock
         </div>
         <div class="card-body">
-          <form method="POST" action="{{ route('produits.ajouter-stock', $produit) }}">
-            @csrf
-            <div class="mb-3">
-              <label class="form-label">Quantité à ajouter</label>
-              <input type="number" name="quantite" class="form-control" min="1" value="1" required>
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Motif</label>
-              <input type="text" name="description" class="form-control"
-                placeholder="Réapprovisionnement fournisseur...">
-            </div>
-            <button type="submit" class="btn btn-success w-100">
-              <i class="bi bi-plus-lg me-1"></i> Ajouter au Stock
-            </button>
-          </form>
+          <a href="{{ route('stock.index', ['id_produit' => $produit->id_produit, 'fournisseur_id' => $produit->id_fournisseur ?? 'none', 'approvisionnement' => 1]) }}" class="btn btn-success w-100">
+            <i class="bi bi-plus-lg me-1"></i> Nouvel approvisionnement
+          </a>
         </div>
       </div>
     </div>

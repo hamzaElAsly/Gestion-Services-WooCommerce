@@ -71,6 +71,9 @@ Route::middleware(['auth'])->group(function () {
     // Gestion du stock
     Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
     Route::get('/stock/etat', [StockController::class, 'etatStock'])->name('stock.etat');
+    Route::get('/api/stock/produits', [StockController::class, 'searchSupplyProducts'])->name('api.stock.produits');
+    Route::post('/stock/produits/creation-rapide', [StockController::class, 'quickCreateProduct'])->name('stock.produits.quick-store');
+    Route::post('/stock/approvisionnements', [StockController::class, 'storeApprovisionnement'])->name('stock.approvisionnements.store');
     Route::post('/stock/entree', [StockController::class, 'entreeStock'])->name('stock.entree');
 
 });

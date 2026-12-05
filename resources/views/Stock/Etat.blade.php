@@ -16,6 +16,7 @@
         <a href="{{ route('stock.index') }}" class="btn btn-light btn-sm">
             <i class="bi bi-arrow-left-right me-1"></i> Mouvements
         </a>
+        <a href="{{ route('stock.index', ['approvisionnement' => 1]) }}" class="btn btn-success btn-sm"><i class="bi bi-plus-lg me-1"></i>Nouvel approvisionnement</a>
         <a href="{{ route('produits.create') }}" class="btn btn-primary btn-sm">
             <i class="bi bi-plus-lg me-1"></i> Nouveau Produit
         </a>
@@ -109,11 +110,9 @@
                         @endif
                     </span></td>
                     <td class="text-center">
-                        <button class="btn btn-sm btn-success"
-                                data-bs-toggle="modal"
-                                data-bs-target="#modalStockRapide{{ $p->id_produit }}">
+                        <a class="btn btn-sm btn-success" href="{{ route('stock.index', ['id_produit' => $p->id_produit, 'fournisseur_id' => $p->id_fournisseur ?? 'none', 'approvisionnement' => 1]) }}">
                             <i class="bi bi-plus-lg me-1"></i> Réappro.
-                        </button>
+                        </a>
                     </td>
                 </tr>
                 @endforeach
@@ -148,7 +147,7 @@
                 <tr>
                     <td>
                         <a href="{{ route('produits.show', $p) }}" class="text-decoration-none fw-semibold text-dark">
-                            {{ $p->nom_produit }}
+                            {{ $p->nom_produit }} #{{ $p->id_produit }} · {{ $p->fournisseur->nom_ste ?? 'Aucun fournisseur' }}
                         </a>
                     </td>
                     {{-- <td><span class="badge bg-light text-dark border">{{ $p->categorie->nom_categorie ?? '—' }}</span></td> --}}
@@ -172,12 +171,9 @@
                             <a href="{{ route('produits.show', $p) }}" class="btn btn-sm btn-light">
                                 <i class="bi bi-eye"></i>
                             </a>
-                            <button class="btn btn-sm btn-success"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#modalStockRapide{{ $p->id_produit }}"
-                                    title="Ajouter stock">
+                            <a class="btn btn-sm btn-success" href="{{ route('stock.index', ['id_produit' => $p->id_produit, 'fournisseur_id' => $p->id_fournisseur ?? 'none', 'approvisionnement' => 1]) }}" title="Nouvel approvisionnement">
                                 <i class="bi bi-plus"></i>
-                            </button>
+                            </a>
                         </div>
                     </td>
                 </tr>
@@ -187,39 +183,4 @@
     </div>
 </div>
 
-<!-- Modals réapprovisionnement rapide -->
-@foreach($produits as $p)
-<div class="modal fade" id="modalStockRapide{{ $p->id_produit }}" tabindex="-1">
-    <div class="modal-dialog modal-sm">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h6 class="modal-title"><i class="bi bi-plus-circle me-2 text-success"></i>Réapprovisionner</h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form method="POST" action="{{ route('stock.entree') }}">
-                @csrf
-                <input type="hidden" name="id_produit" value="{{ $p->id_produit }}">
-                <div class="modal-body">
-                    <p class="fw-semibold mb-1">{{ $p->nom_produit }}</p>
-                    <p class="text-muted mb-3">Stock actuel : <strong>{{ $p->quantite_stock }}</strong> unités</p>
-                    <div class="mb-3">
-                        <label class="form-label">Quantité à ajouter</label>
-                        <input type="number" name="quantite" class="form-control" min="1" value="10" required>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label">Description</label>
-                        <input type="text" name="description" class="form-control" value="Réapprovisionnement">
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Annuler</button>
-                    <button type="submit" class="btn btn-success btn-sm">
-                        <i class="bi bi-plus-lg me-1"></i>Ajouter
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-@endforeach
 @endsection

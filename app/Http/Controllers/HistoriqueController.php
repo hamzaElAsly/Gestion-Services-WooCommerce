@@ -56,7 +56,7 @@ class HistoriqueController extends Controller
     public function create()
     {
         $clients = Client::orderBy('nom')->get();
-        $produits = Produit::with('categorie')
+        $produits = Produit::with(['categorie', 'fournisseur'])
             ->where('quantite_stock', '>', 0)
             ->orderBy('nom_produit')
             ->get();
@@ -167,7 +167,7 @@ class HistoriqueController extends Controller
     {
         $historique->load(['client', 'details.produit']);
         $clients = Client::orderBy('nom')->get();
-        $produits = Produit::with('categorie')->orderBy('nom_produit')->get();
+        $produits = Produit::with(['categorie', 'fournisseur'])->orderBy('nom_produit')->orderBy('id_produit')->get();
 
         return view('historique.edit', compact('historique', 'clients', 'produits'));
     }
