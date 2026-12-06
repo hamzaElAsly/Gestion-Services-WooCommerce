@@ -736,6 +736,10 @@
             <a href="{{ route('devis.index') }}" class="nav-link {{ request()->routeIs('devis.*') ? 'active' : '' }}" data-tooltip="Devis" aria-label="Devis" @if(request()->routeIs('devis.*')) aria-current="page" @endif>
                 <i class="bi bi-file-earmark-text" aria-hidden="true"></i><span class="nav-label">Devis</span>
             </a>
+
+            <a href="{{ route('factures.index') }}" class="nav-link {{ request()->routeIs('factures.*') ? 'active' : '' }}" data-tooltip="Factures" aria-label="Factures" @if(request()->routeIs('factures.*')) aria-current="page" @endif>
+                <i class="bi bi-receipt-cutoff" aria-hidden="true"></i><span class="nav-label">Factures</span>
+            </a>
             
             <a href="{{ route('vente.index') }}" class="nav-link {{ request()->routeIs('vente.*') ? 'active' : '' }}" data-tooltip="Ventes" aria-label="Ventes" @if(request()->routeIs('vente.*')) aria-current="page" @endif>
                 <i class="bi bi-cart3" aria-hidden="true"></i><span class="nav-label">Ventes</span>

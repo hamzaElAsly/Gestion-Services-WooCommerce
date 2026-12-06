@@ -11,6 +11,7 @@ use App\Http\Controllers\DevisController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\VenteController;
 use App\Http\Controllers\FournisseurController;
+use App\Http\Controllers\FactureController;
 
 /*
 |--------------------------------------------------------------------------
@@ -65,6 +66,10 @@ Route::middleware(['auth'])->group(function () {
     // Devis
     Route::resource('devis', DevisController::class);
     Route::get('devis/{id}/print', [DevisController::class, 'print'])->name('devis.print');
+
+    // Factures autonomes (sans effet sur les ventes ni le stock)
+    Route::get('/factures/{facture}/pdf', [FactureController::class, 'pdf'])->name('factures.pdf');
+    Route::resource('factures', FactureController::class);
 
     // Ventes
     Route::resource('vente', VenteController::class);
