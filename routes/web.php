@@ -26,6 +26,10 @@ Route::middleware(['auth'])->group(function () {
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard-v2', function (DashboardController $dashboard) {
+        $currentDashboard = $dashboard->index();
+        return view('dashboard.Index2', $currentDashboard->getData());
+    })->name('dashboard.v2');
 
     // Clients
     Route::resource('clients', ClientController::class);
