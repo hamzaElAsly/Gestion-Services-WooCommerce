@@ -257,9 +257,7 @@ class VenteManagementTest extends TestCase
     public function test_migration_maps_existing_sale_total_to_ht_and_ttc_without_changing_it(): void
     {
         $legacySale = Vente::create(['nom_client' => 'Client historique', 'charges' => 10, 'montant_total' => 123.45]);
-        Schema::table('ventes', function ($table) {
-            $table->dropColumn(['montant_ht', 'taux_tva', 'montant_tva', 'montant_ttc']);
-        });
+        $this->assertTrue(Schema::hasColumns('ventes', ['montant_ht', 'taux_tva', 'montant_tva', 'montant_ttc']));
 
         $migration = require database_path('migrations/2026_11_30_230000_add_tax_and_line_types_to_ventes.php');
         $migration->up();

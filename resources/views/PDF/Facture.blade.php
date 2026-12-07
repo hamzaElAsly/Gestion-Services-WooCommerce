@@ -12,7 +12,7 @@
     <div class="pdf-info-cell">
         <div class="pdf-info-label">Facturé à</div>
         <div class="pdf-info-value">{{ $historique->client->nom ?? 'N/A' }}</div>
-        @if($historique->client?->ICE)<div class="pdf-info-detail">ICE : {{ $historique->client->ICE }}</div>@endif
+        @if($historique->client?->ICE)<div class="pdf-info-detail">ICE{{ $historique->client->ICE }}</div>@endif
     </div>
     <div class="pdf-info-cell">
         <div class="pdf-info-label">Informations de la prestation</div>

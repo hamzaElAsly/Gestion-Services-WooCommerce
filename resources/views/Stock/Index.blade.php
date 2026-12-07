@@ -255,38 +255,196 @@
     @endif
   </div>
 
-  <div class="modal fade" id="approvisionnementModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+  @push('styles')
+    <style>
+      .supply-modal .modal-dialog { max-width: 900px; margin-inline: auto; }
+      .supply-modal .modal-content, .supply-secondary-modal .modal-content { border: 0; border-radius: 16px; box-shadow: 0 24px 70px rgba(15,23,42,.22); overflow: hidden; }
+      .supply-modal .modal-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid #e9edf3; }
+      .supply-modal .modal-title { color: #172033; font-size: 1.1rem; font-weight: 700; }
+      .supply-modal .modal-body { padding: 1.5rem; }
+      .supply-modal .modal-footer { position: sticky; bottom: 0; z-index: 2; padding: .875rem 1.5rem; background: #fff; border-top: 1px solid #e9edf3; }
+      .supply-modal .form-label, .supply-secondary-modal .form-label { color: #334155; font-size: .875rem; font-weight: 600; margin-bottom: .45rem; }
+      .supply-modal .form-control, .supply-modal .form-select, .supply-modal .btn, .supply-secondary-modal .form-control, .supply-secondary-modal .form-select, .supply-secondary-modal .btn { min-height: 44px; }
+      .supply-modal .input-group > .btn { min-width: 46px; }
+      .supply-modal .form-control:focus, .supply-modal .form-select:focus { border-color: #7b9cf5; box-shadow: 0 0 0 .2rem rgba(37,99,235,.13); }
+      .supply-summary { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .75rem; padding: 1rem; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+      .supply-summary-item { min-width: 0; }
+      .supply-summary-label { display: block; color: #64748b; font-size: .75rem; line-height: 1.35; }
+      .supply-summary-value { display: block; margin-top: .25rem; color: #172033; font-size: .95rem; font-weight: 700; overflow-wrap: anywhere; }
+      .supply-summary-item.is-total .supply-summary-value { color: #2563eb; }
+      .supply-summary-shell { padding: 1rem; border-color: #e2e8f0 !important; border-radius: 12px; background: #f8fafc; color: inherit; }
+      .supply-summary-shell > div:first-child { display: grid !important; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .75rem !important; }
+      .supply-summary-shell > div:first-child > span { min-width: 0; color: #64748b; font-size: .75rem; line-height: 1.35; }
+      .supply-summary-shell > div:first-child b { display: block; margin-top: .25rem; color: #172033; font-size: .95rem; font-weight: 700; overflow-wrap: anywhere; }
+      .supply-summary-shell > div:first-child > span:last-child b { color: #2563eb; }
+      #supplySuggestions { display: none; position: fixed; z-index: 2000; max-height: 45vh; overflow-y: auto; overflow-x: hidden; margin: 0; border: 1px solid #dbe3ef; border-radius: 10px; background: #fff; box-shadow: 0 14px 32px rgba(15,23,42,.18); }
+      #supplySuggestions:not(:empty) { display: block; }
+      #supplySuggestions .list-group-item { padding: .7rem .85rem; border-color: #eef2f7; white-space: normal; }
+      #supplySuggestions .list-group-item:hover, #supplySuggestions .list-group-item:focus { background: #f3f6ff; }
+      .supply-secondary-modal .modal-dialog { max-width: 640px; }
+      .supply-secondary-modal .modal-header, .supply-secondary-modal .modal-footer { padding: 1rem 1.25rem; }
+      .supply-secondary-modal .modal-body { padding: 1.25rem; }
+      @media (max-width: 767.98px) {
+        .supply-modal .modal-dialog, .supply-secondary-modal .modal-dialog { margin: .5rem; }
+        .supply-modal .modal-content, .supply-secondary-modal .modal-content { max-height: calc(100dvh - 1rem); border-radius: 14px; }
+        .supply-modal .modal-header, .supply-modal .modal-body { padding: 1rem; }
+        .supply-modal .modal-footer { padding: .75rem 1rem; gap: .5rem; }
+        .supply-modal .modal-footer .btn { flex: 1 1 auto; }
+        .supply-summary, .supply-summary-shell > div:first-child { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .85rem; }
+        .supply-summary-item:last-child, .supply-summary-shell > div:first-child > span:last-child { grid-column: 1 / -1; }
+        .supply-secondary-modal .modal-body { overflow-y: auto; }
+      }
+      @media (max-width: 359.98px) { .supply-modal .modal-footer { flex-direction: column-reverse; align-items: stretch; } .supply-modal .modal-footer .btn { width: 100%; } }
+    </style>
+  @endpush
+
+  <div class="modal fade supply-modal" id="approvisionnementModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
       <form method="POST" action="{{ route('stock.approvisionnements.store') }}" id="supplyForm">@csrf
         <input type="hidden" name="id_produit" id="supplyProductId" value="{{ old('id_produit') }}"><input type="hidden" name="cle_soumission" value="{{ $cleSoumission }}">
         <div class="modal-header"><div><h5 class="modal-title">Nouvel approvisionnement</h5><div class="small text-muted">Sélectionnez un enregistrement produit précis.</div></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
         <div class="modal-body">
-          <div class="mb-3"><label class="form-label">Produit</label><div class="input-group"><input class="form-control" id="supplySearch" placeholder="Rechercher un produit..." autocomplete="off"><button type="button" class="btn btn-outline-primary" id="quickProductOpen" title="Ajouter un produit"><i class="bi bi-plus-lg"></i></button></div><div id="supplySuggestions" class="list-group mt-1" style="max-height:230px;overflow:auto;position:relative;z-index:5"></div><div class="form-text" id="selectedProductInfo">Choisissez un produit dans les résultats.</div><div class="text-warning small mt-1" id="noMatch" hidden>Ce produit n'existe pas encore chez ce fournisseur. <button type="button" class="btn btn-link btn-sm p-0" id="addProductFromNoMatch">Ajouter un produit</button></div>@error('id_produit')<div class="text-danger small">{{ $message }}</div>@enderror</div>
+          <div class="mb-3"><label class="form-label">Produit</label><div class="input-group"><input class="form-control" id="supplySearch" placeholder="Rechercher un produit..." autocomplete="off"><button type="button" class="btn btn-outline-primary" id="quickProductOpen" title="Ajouter un produit"><i class="bi bi-plus-lg"></i></button></div><div id="supplySuggestions" class="list-group" role="listbox" aria-label="Résultats de recherche des produits"></div><div class="form-text" id="selectedProductInfo">Choisissez un produit dans les résultats.</div><div class="text-warning small mt-1" id="noMatch" hidden>Ce produit n'existe pas encore chez ce fournisseur. <button type="button" class="btn btn-link btn-sm p-0" id="addProductFromNoMatch">Ajouter un produit</button></div>@error('id_produit')<div class="text-danger small">{{ $message }}</div>@enderror</div>
           <div class="mb-3"><label class="form-label">Fournisseur (facultatif)</label><div class="input-group"><select class="form-select" name="id_fournisseur" id="supplySupplier"><option value="">Choisir un fournisseur (sans filtre)</option><option value="none">Aucun fournisseur</option>@foreach($fournisseurs as $f)<option value="{{ $f->id_fournisseur }}">{{ $f->nom_ste }}</option>@endforeach</select><button class="btn btn-outline-primary" type="button" id="quickSupplierOpen" title="Ajouter un fournisseur"><i class="bi bi-plus-lg"></i></button></div><div class="form-text">Le fournisseur doit correspondre au produit sélectionné.</div>@error('id_fournisseur')<div class="text-danger small">{{ $message }}</div>@enderror</div>
-          <div class="row g-3"><div class="col-md-4"><label class="form-label">Prix d'achat unitaire (MAD)</label><input class="form-control" name="prix_achat_unitaire" id="supplyBuy" type="number" step="0.01" min="0" value="{{ old('prix_achat_unitaire', $produitPreselectionne?->prix_unitaire) }}" required>@error('prix_achat_unitaire')<div class="text-danger small">{{ $message }}</div>@enderror</div><div class="col-md-4"><label class="form-label">Prix de vente unitaire (MAD)</label><input class="form-control" name="prix_vente_unitaire" id="supplySell" type="number" step="0.01" min="0" value="{{ old('prix_vente_unitaire', $produitPreselectionne?->prix_vente) }}" required>@error('prix_vente_unitaire')<div class="text-danger small">{{ $message }}</div>@enderror</div><div class="col-md-4"><label class="form-label">Quantité achetée</label><input class="form-control" name="quantite" id="supplyQty" type="number" min="1" step="1" value="{{ old('quantite', 1) }}" required>@error('quantite')<div class="text-danger small">{{ $message }}</div>@enderror</div></div>
-          <div class="alert alert-light border mt-3 mb-0"><div class="d-flex flex-wrap justify-content-between gap-3"><span>Stock actuel : <b id="currentStock">—</b></span><span>Après : <b id="newStock">—</b></span><span>Coût : <b id="buyTotal">0,00 MAD</b></span><span>Vente potentielle : <b id="sellTotal">0,00 MAD</b></span><span>Marge estimée : <b id="marginTotal">0,00 MAD</b></span></div><div class="small text-muted mt-2">Estimation pour les unités approvisionnées uniquement.</div><div class="small text-warning" id="priceWarning" hidden>Le prix de vente est inférieur au prix d'achat.</div></div>
+          <div class="row g-3"><div class="col-md-5"><label class="form-label">Prix d'achat unitaire (MAD)</label><input class="form-control" name="prix_achat_unitaire" id="supplyBuy" type="number" step="0.01" min="0" value="{{ old('prix_achat_unitaire', $produitPreselectionne?->prix_unitaire) }}" required>@error('prix_achat_unitaire')<div class="text-danger small">{{ $message }}</div>@enderror</div><div class="col-md-5"><label class="form-label">Prix de vente unitaire (MAD)</label><input class="form-control" name="prix_vente_unitaire" id="supplySell" type="number" step="0.01" min="0" value="{{ old('prix_vente_unitaire', $produitPreselectionne?->prix_vente) }}" required>@error('prix_vente_unitaire')<div class="text-danger small">{{ $message }}</div>@enderror</div><div class="col-md-2"><label class="form-label">Quantité achetée</label><input class="form-control" name="quantite" id="supplyQty" type="number" min="1" step="1" value="{{ old('quantite', 1) }}" required>@error('quantite')<div class="text-danger small">{{ $message }}</div>@enderror</div></div>
+          <div class="alert alert-light border mt-3 mb-0 supply-summary-shell"><div class="d-flex flex-wrap justify-content-between gap-3"><span>Stock actuel : <b id="currentStock">—</b></span><span>Après : <b id="newStock">—</b></span><span>Coût : <b id="buyTotal">0,00 MAD</b></span><span>Vente potentielle : <b id="sellTotal">0,00 MAD</b></span><span>Marge estimée : <b id="marginTotal">0,00 MAD</b></span></div><div class="small text-muted mt-2">Estimation pour les unités approvisionnées uniquement.</div><div class="small text-warning" id="priceWarning" hidden>Le prix de vente est inférieur au prix d'achat.</div></div>
         </div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button><button type="submit" class="btn btn-primary" id="supplySubmit" disabled>Enregistrer l'approvisionnement</button></div>
       </form>
     </div></div>
   </div>
 
-  <div class="modal fade" id="quickProductModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><form id="quickProductForm">@csrf
+  <div class="modal fade supply-secondary-modal" id="quickProductModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><form id="quickProductForm">@csrf
     <div class="modal-header"><h5 class="modal-title">Ajouter un produit</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-3"><label class="form-label">Désignation</label><input class="form-control" name="nom_produit" required maxlength="150"></div><div class="row g-3"><div class="col-md-6"><label class="form-label">Catégorie</label><select class="form-select" name="id_categorie"><option value="">Sans catégorie</option>@foreach(\App\Models\Categorie::orderBy('nom_categorie')->get() as $c)<option value="{{ $c->id_categorie }}">{{ $c->nom_categorie }}</option>@endforeach</select></div><div class="col-md-6"><label class="form-label">Fournisseur</label><select class="form-select" name="id_fournisseur" id="quickProductSupplier"><option value="">Aucun fournisseur</option>@foreach($fournisseurs as $f)<option value="{{ $f->id_fournisseur }}">{{ $f->nom_ste }}</option>@endforeach</select></div><div class="col-md-6"><label class="form-label">Prix d'achat</label><input class="form-control" name="prix_unitaire" type="number" min="0" step="0.01" required></div><div class="col-md-6"><label class="form-label">Prix de vente</label><input class="form-control" name="prix_vente" type="number" min="0" step="0.01" required></div><div class="col-12"><label class="form-label">Description</label><textarea class="form-control" name="description" rows="2"></textarea></div></div><div class="form-text mt-2">Le produit sera créé avec un stock nul. La quantité sera ajoutée après confirmation de l'approvisionnement.</div><div class="text-danger small" id="quickProductError"></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button><button type="submit" class="btn btn-primary">Créer le produit</button></div>
   </form></div></div></div>
 
-  <div class="modal fade" id="quickSupplierModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form id="quickSupplierForm">@csrf<div class="modal-header"><h5 class="modal-title">Ajouter un fournisseur</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><label class="form-label">Nom de la société</label><input class="form-control mb-3" name="nom_ste" required maxlength="255"><label class="form-label">Téléphone</label><input class="form-control" name="telephone" maxlength="20"><div class="text-danger small mt-2" id="quickSupplierError"></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button><button type="submit" class="btn btn-primary">Enregistrer</button></div></form></div></div></div>
+  <div class="modal fade supply-secondary-modal" id="quickSupplierModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form id="quickSupplierForm">@csrf<div class="modal-header"><h5 class="modal-title">Ajouter un fournisseur</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><label class="form-label">Nom de la société</label><input class="form-control mb-3" name="nom_ste" required maxlength="255"><label class="form-label">Téléphone</label><input class="form-control" name="telephone" maxlength="20"><div class="text-danger small mt-2" id="quickSupplierError"></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button><button type="submit" class="btn btn-primary">Enregistrer</button></div></form></div></div></div>
 
   <script>
-  (()=>{const $=id=>document.getElementById(id), form=$('supplyForm'), search=$('supplySearch'), suggestions=$('supplySuggestions'), supplier=$('supplySupplier');let chosen=null,sourceProduct=null,timer=null,openingModal=null,selecting=false;
-  function choose(p){chosen=p;sourceProduct=p;$('supplyProductId').value=p.id_produit;search.value=p.nom_produit+' (#'+p.id_produit+')';let category=typeof p.categorie==='object'?p.categorie?.nom_categorie:p.categorie;let vendor=typeof p.fournisseur==='object'?p.fournisseur?.nom_ste:p.fournisseur;$('selectedProductInfo').textContent=`#${p.id_produit} • ${category||'Sans catégorie'} • ${vendor||'Aucun fournisseur'} • Stock : ${p.quantite_stock}`;$('currentStock').dataset.value=p.quantite_stock;$('currentStock').textContent=p.quantite_stock;selecting=true;supplier.value=p.id_fournisseur||'none';selecting=false;$('supplyBuy').value=Number(p.prix_unitaire||0).toFixed(2);$('supplySell').value=Number(p.prix_vente||0).toFixed(2);$('supplySubmit').disabled=false;$('noMatch').hidden=true;calc();}
-  function calc(){let q=Number($('supplyQty').value||0),b=Number($('supplyBuy').value||0),s=Number($('supplySell').value||0),stock=Number($('currentStock').dataset.value||0);$('newStock').textContent=chosen?stock+q:'—';$('buyTotal').textContent=(b*q).toFixed(2)+' MAD';$('sellTotal').textContent=(s*q).toFixed(2)+' MAD';$('marginTotal').textContent=((s-b)*q).toFixed(2)+' MAD';$('priceWarning').hidden=!(s<b);}
-  async function find(){let q=search.value.trim().replace(/\s*\(#\d+\)$/,'');if(q.length<1){suggestions.innerHTML='';return}let params=new URLSearchParams({q});if(supplier.value)params.set('fournisseur_id',supplier.value);let r=await fetch('{{ route('api.stock.produits') }}?'+params,{headers:{Accept:'application/json'}}),j=await r.json();suggestions.innerHTML='';j.data.forEach(p=>{let a=document.createElement('button');a.type='button';a.className='list-group-item list-group-item-action';let title=document.createElement('b');title.textContent=`${p.nom_produit} #${p.id_produit}`;let details=document.createElement('div');details.className='small text-muted';details.textContent=`${p.reference||'Sans référence'} · ${p.categorie||'Sans catégorie'} · ${p.fournisseur||'Aucun fournisseur'} · Achat ${Number(p.prix_unitaire).toFixed(2)} MAD · Vente ${Number(p.prix_vente).toFixed(2)} MAD · Stock ${p.quantite_stock}`;a.append(title,details);a.onclick=()=>choose(p);suggestions.append(a)});$('noMatch').hidden=!(supplier.value&&j.data.length===0);}
-  search.addEventListener('input',()=>{clearTimeout(timer);chosen=null;sourceProduct=null;$('supplyProductId').value='';$('supplySubmit').disabled=true;timer=setTimeout(find,220)});supplier.addEventListener('change',()=>{if(selecting)return;if(chosen){sourceProduct=chosen;search.value=chosen.nom_produit;chosen=null;$('supplyProductId').value='';$('supplySubmit').disabled=true;find()}else if(search.value.trim())find()});['supplyBuy','supplySell','supplyQty'].forEach(id=>$(id).addEventListener('input',calc));
-  const stockModal=bootstrap.Modal.getOrCreateInstance($('approvisionnementModal'));function openQuick(id){openingModal=id;stockModal.hide();setTimeout(()=>bootstrap.Modal.getOrCreateInstance($(id)).show(),350)}function returnStock(){setTimeout(()=>stockModal.show(),350)}
-  $('quickProductOpen').onclick=()=>{let f=$('quickProductForm');f.nom_produit.value=sourceProduct?.nom_produit||chosen?.nom_produit||search.value.trim().replace(/\s*\(#\d+\)$/,'');f.id_categorie.value=sourceProduct?.id_categorie||'';f.id_fournisseur.value=supplier.value==='none'?'':supplier.value;f.prix_unitaire.value=$('supplyBuy').value;f.prix_vente.value=$('supplySell').value;f.description.value=sourceProduct?.description||'';openQuick('quickProductModal')};$('addProductFromNoMatch').onclick=()=>$('quickProductOpen').click();
-  $('quickProductForm').onsubmit=async e=>{e.preventDefault();let r=await fetch('{{ route('stock.produits.quick-store') }}',{method:'POST',headers:{'X-CSRF-TOKEN':form.querySelector('[name=_token]').value,Accept:'application/json'},body:new FormData(e.target)}),j=await r.json();if(!r.ok){$('quickProductError').textContent=Object.values(j.errors||{}).flat().join(' ');return}bootstrap.Modal.getInstance($('quickProductModal')).hide();choose(j);returnStock()};
-  $('quickSupplierOpen').onclick=()=>openQuick('quickSupplierModal');$('quickSupplierForm').onsubmit=async e=>{e.preventDefault();let r=await fetch('{{ route('fournisseurs.quick-store') }}',{method:'POST',headers:{'X-CSRF-TOKEN':form.querySelector('[name=_token]').value,Accept:'application/json'},body:new FormData(e.target)}),j=await r.json();if(!r.ok){$('quickSupplierError').textContent=Object.values(j.errors||{}).flat().join(' ');return}document.querySelectorAll('#supplySupplier,#quickProductSupplier').forEach(sel=>{let o=new Option(j.nom_ste,j.id);sel.add(o)});supplier.value=j.id;bootstrap.Modal.getInstance($('quickSupplierModal')).hide();returnStock();if(search.value.trim())find()};
-  form.onsubmit=()=>{if(!chosen||!$('supplyProductId').value)return false;$('supplySubmit').disabled=true;return true};$('approvisionnementModal').addEventListener('show.bs.modal',()=>{if(!chosen){let pid={{ $produitPreselectionne?->id_produit ?? 'null' }};let fid=@json($idFournisseurPreselectionne);if(pid){let p=@json($produitPreselectionne);if(p)choose(p)}if(fid!==null&&fid!=='')supplier.value=String(fid);let oldBuy=@json(old('prix_achat_unitaire'));let oldSell=@json(old('prix_vente_unitaire'));let oldQty=@json(old('quantite'));if(oldBuy!==null)$('supplyBuy').value=oldBuy;if(oldSell!==null)$('supplySell').value=oldSell;if(oldQty!==null)$('supplyQty').value=oldQty;calc()}});@if(request('approvisionnement') || $errors->any())document.addEventListener('DOMContentLoaded',()=>stockModal.show());@endif
+  (() => {
+    const $ = id => document.getElementById(id);
+    const form = $('supplyForm'), modalEl = $('approvisionnementModal'), search = $('supplySearch');
+    const suggestions = $('supplySuggestions'), supplier = $('supplySupplier');
+    let chosen = null, sourceProduct = null, timer = null, pendingModal = null, pendingProduct = null, selecting = false, refreshSearchOnReturn = false;
+    document.body.appendChild(suggestions);
+
+    function hideSuggestions() { suggestions.style.display = 'none'; suggestions.replaceChildren(); }
+    function placeSuggestions() {
+      if (!suggestions.childElementCount) return;
+      const rect = search.getBoundingClientRect(), gap = 5;
+      const below = window.innerHeight - rect.bottom - gap, above = rect.top - gap;
+      const openAbove = below < 150 && above > below;
+      const maxHeight = Math.max(100, Math.min(260, (openAbove ? above : below) - 8, window.innerHeight * .45));
+      suggestions.style.left = Math.max(8, rect.left) + 'px';
+      suggestions.style.width = Math.min(rect.width, window.innerWidth - 16) + 'px';
+      suggestions.style.maxHeight = maxHeight + 'px';
+      suggestions.style.top = openAbove ? 'auto' : (rect.bottom + gap) + 'px';
+      suggestions.style.bottom = openAbove ? (window.innerHeight - rect.top + gap) + 'px' : 'auto';
+      suggestions.style.display = 'block';
+    }
+    function choose(p) {
+      chosen = p; sourceProduct = p; $('supplyProductId').value = p.id_produit;
+      search.value = p.nom_produit + ' (#' + p.id_produit + ')';
+      const category = typeof p.categorie === 'object' ? p.categorie?.nom_categorie : p.categorie;
+      const vendor = typeof p.fournisseur === 'object' ? p.fournisseur?.nom_ste : p.fournisseur;
+      $('selectedProductInfo').textContent = '#' + p.id_produit + ' · ' + (category || 'Sans catégorie') + ' · ' + (vendor || 'Aucun fournisseur') + ' · Stock : ' + p.quantite_stock;
+      $('currentStock').dataset.value = p.quantite_stock; $('currentStock').textContent = p.quantite_stock;
+      selecting = true; supplier.value = p.id_fournisseur || 'none'; selecting = false;
+      $('supplyBuy').value = Number(p.prix_unitaire || 0).toFixed(2);
+      $('supplySell').value = Number(p.prix_vente || 0).toFixed(2);
+      $('supplySubmit').disabled = false; $('noMatch').hidden = true; hideSuggestions(); calc();
+    }
+    function calc() {
+      const q = Number($('supplyQty').value || 0), buy = Number($('supplyBuy').value || 0);
+      const sell = Number($('supplySell').value || 0), stock = Number($('currentStock').dataset.value || 0);
+      $('newStock').textContent = chosen ? stock + q : '—';
+      $('buyTotal').textContent = (buy * q).toFixed(2) + ' MAD';
+      $('sellTotal').textContent = (sell * q).toFixed(2) + ' MAD';
+      $('marginTotal').textContent = ((sell - buy) * q).toFixed(2) + ' MAD'; $('priceWarning').hidden = !(sell < buy);
+    }
+    async function find() {
+      const q = search.value.trim().replace(/\s*\(#\d+\)$/, '');
+      if (!q) { hideSuggestions(); $('noMatch').hidden = true; return; }
+      const params = new URLSearchParams({ q }); if (supplier.value) params.set('fournisseur_id', supplier.value);
+      try {
+        const response = await fetch('{{ route('api.stock.produits') }}?' + params, { headers: { Accept: 'application/json' } });
+        const result = await response.json(); suggestions.replaceChildren();
+        result.data.forEach(p => {
+          const option = document.createElement('button'); option.type = 'button'; option.className = 'list-group-item list-group-item-action'; option.setAttribute('role', 'option');
+          const title = document.createElement('b'); title.textContent = p.nom_produit + ' #' + p.id_produit;
+          const details = document.createElement('div'); details.className = 'small text-muted mt-1';
+          details.textContent = (p.reference || 'Sans référence') + ' · ' + (p.categorie || 'Sans catégorie') + ' · ' + (p.fournisseur || 'Aucun fournisseur') + ' · Achat ' + Number(p.prix_unitaire).toFixed(2) + ' MAD · Vente ' + Number(p.prix_vente).toFixed(2) + ' MAD · Stock ' + p.quantite_stock;
+          option.append(title, details); option.addEventListener('click', () => choose(p)); suggestions.append(option);
+        });
+        if (result.data.length) placeSuggestions(); else hideSuggestions();
+        $('noMatch').hidden = !(supplier.value && result.data.length === 0);
+      } catch (error) { hideSuggestions(); }
+    }
+    search.addEventListener('input', () => {
+      clearTimeout(timer); chosen = null; sourceProduct = null; $('supplyProductId').value = ''; $('supplySubmit').disabled = true;
+      timer = setTimeout(find, 220);
+    });
+    search.addEventListener('focus', () => { if (search.value.trim()) find(); });
+    supplier.addEventListener('change', () => {
+      if (selecting) return;
+      if (chosen) { sourceProduct = chosen; search.value = chosen.nom_produit; chosen = null; $('supplyProductId').value = ''; $('supplySubmit').disabled = true; find(); }
+      else if (search.value.trim()) find();
+    });
+    ['supplyBuy', 'supplySell', 'supplyQty'].forEach(id => $(id).addEventListener('input', calc));
+    const stockModal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    function openQuick(id) { pendingModal = id; hideSuggestions(); stockModal.hide(); }
+    function returnStock() { pendingModal = null; stockModal.show(); }
+    modalEl.addEventListener('hidden.bs.modal', () => { if (pendingModal) bootstrap.Modal.getOrCreateInstance($(pendingModal)).show(); hideSuggestions(); });
+    modalEl.addEventListener('shown.bs.modal', () => {
+      search.focus({ preventScroll: true });
+      if (refreshSearchOnReturn && search.value.trim()) { refreshSearchOnReturn = false; find(); }
+    });
+    ['quickProductModal', 'quickSupplierModal'].forEach(id => $(id).addEventListener('hidden.bs.modal', () => {
+      if (pendingProduct) { choose(pendingProduct); pendingProduct = null; }
+      returnStock();
+    }));
+    window.addEventListener('resize', placeSuggestions); window.addEventListener('scroll', placeSuggestions, true);
+    $('quickProductOpen').addEventListener('click', () => {
+      const f = $('quickProductForm');
+      f.nom_produit.value = sourceProduct?.nom_produit || chosen?.nom_produit || search.value.trim().replace(/\s*\(#\d+\)$/, '');
+      f.id_categorie.value = sourceProduct?.id_categorie || ''; f.id_fournisseur.value = supplier.value === 'none' ? '' : supplier.value;
+      f.prix_unitaire.value = $('supplyBuy').value; f.prix_vente.value = $('supplySell').value; f.description.value = sourceProduct?.description || '';
+      openQuick('quickProductModal');
+    });
+    $('addProductFromNoMatch').addEventListener('click', () => $('quickProductOpen').click());
+    $('quickProductForm').addEventListener('submit', async e => {
+      e.preventDefault(); const submit = e.submitter; submit.disabled = true;
+      try {
+        const response = await fetch('{{ route('stock.produits.quick-store') }}', { method: 'POST', headers: { 'X-CSRF-TOKEN': form.querySelector('[name=_token]').value, Accept: 'application/json' }, body: new FormData(e.currentTarget) });
+        const result = await response.json();
+        if (!response.ok) { $('quickProductError').textContent = Object.values(result.errors || {}).flat().join(' '); submit.disabled = false; return; }
+        pendingProduct = result; bootstrap.Modal.getInstance($('quickProductModal')).hide();
+      } catch (error) { $('quickProductError').textContent = 'Une erreur réseau empêche la création du produit.'; submit.disabled = false; }
+    });
+    $('quickSupplierOpen').addEventListener('click', () => openQuick('quickSupplierModal'));
+    $('quickSupplierForm').addEventListener('submit', async e => {
+      e.preventDefault(); const submit = e.submitter; submit.disabled = true;
+      try {
+        const response = await fetch('{{ route('fournisseurs.quick-store') }}', { method: 'POST', headers: { 'X-CSRF-TOKEN': form.querySelector('[name=_token]').value, Accept: 'application/json' }, body: new FormData(e.currentTarget) });
+        const result = await response.json();
+        if (!response.ok) { $('quickSupplierError').textContent = Object.values(result.errors || {}).flat().join(' '); submit.disabled = false; return; }
+        document.querySelectorAll('#supplySupplier,#quickProductSupplier').forEach(select => {
+          if (!Array.from(select.options).some(option => option.value == result.id)) select.add(new Option(result.nom_ste, result.id));
+        });
+        supplier.value = result.id; supplier.dispatchEvent(new Event('change', { bubbles: true })); refreshSearchOnReturn = true;
+        bootstrap.Modal.getInstance($('quickSupplierModal')).hide();
+      } catch (error) { $('quickSupplierError').textContent = 'Une erreur réseau empêche la création du fournisseur.'; submit.disabled = false; }
+    });
+    form.addEventListener('submit', e => { if (!chosen || !$('supplyProductId').value) { e.preventDefault(); return; } $('supplySubmit').disabled = true; });
+    modalEl.addEventListener('show.bs.modal', () => {
+      if (!chosen) {
+        const pid = {{ $produitPreselectionne?->id_produit ?? 'null' }}, fid = @json($idFournisseurPreselectionne);
+        if (pid) { const p = @json($produitPreselectionne); if (p) choose(p); }
+        if (fid !== null && fid !== '') supplier.value = String(fid);
+        const oldBuy = @json(old('prix_achat_unitaire')), oldSell = @json(old('prix_vente_unitaire')), oldQty = @json(old('quantite'));
+        if (oldBuy !== null) $('supplyBuy').value = oldBuy; if (oldSell !== null) $('supplySell').value = oldSell; if (oldQty !== null) $('supplyQty').value = oldQty; calc();
+      }
+    });
+    @if(request('approvisionnement') || $errors->any())document.addEventListener('DOMContentLoaded', () => stockModal.show());@endif
   })();
   </script>
 @endsection

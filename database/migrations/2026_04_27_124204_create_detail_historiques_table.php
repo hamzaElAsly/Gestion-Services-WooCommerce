@@ -14,7 +14,9 @@ return new class extends Migration
         Schema::create('detail_historiques', function (Blueprint $table) {
             $table->id('id_detail');
             $table->foreignId('id_historique')->constrained('historiques', 'id_historique')->onDelete('cascade');
-            $table->foreignId('id_produit')->constrained('produits', 'id_produit')->onDelete('restrict');
+            $table->foreignId('id_produit')->nullable()
+                ->constrained('produits', 'id_produit')->nullOnDelete();
+            $table->string('nom_produit', 255)->nullable();
             $table->integer('quantite_utilisee');
             $table->decimal('prix_vente', 10, 2);
             $table->decimal('prix_total', 10, 2);

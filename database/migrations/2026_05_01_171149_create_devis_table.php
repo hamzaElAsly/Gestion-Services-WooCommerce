@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id('id_devis');
             $table->string('titre', 100);
             $table->string('nom_client', 100);
-            $table->decimal('tva', 10, 2)->default(0);
+            $table->decimal('tva', 5, 2)->default(0);
             $table->decimal('montant_total', 10, 2)->default(0);
             $table->softDeletes();
             $table->timestamps();

@@ -210,6 +210,38 @@ class ProductCatalogHistoryTest extends TestCase
         $this->assertTrue(Schema::hasColumn('gestion_stocks', 'nom_fournisseur'));
     }
 
+    public function test_consolidated_create_migrations_define_final_columns_and_constraints(): void
+    {
+        $this->assertStringContainsString(
+            "string('nom_categorie', 255)",
+            file_get_contents(database_path('migrations/2026_04_27_123650_create_categories_table.php')),
+        );
+        $this->assertTrue(collect(Schema::getIndexes('categories'))->contains(fn (array $index) =>
+            ($index['columns'] ?? []) === ['nom_categorie'] && ($index['unique'] ?? false)
+        ));
+
+        foreach ([
+            ['produits', 'id_categorie', 'categories', 'id_categorie', 'restrict'],
+            ['produits', 'id_fournisseur', 'fournisseurs', 'id_fournisseur', 'restrict'],
+            ['gestion_stocks', 'id_fournisseur', 'fournisseurs', 'id_fournisseur', 'restrict'],
+            ['gestion_stocks', 'id_vente', 'ventes', 'id_vente', 'set null'],
+            ['detail_devis', 'id_produit', 'produits', 'id_produit', 'set null'],
+        ] as [$table, $column, $referencedTable, $referencedColumn, $deleteAction]) {
+            $this->assertTrue(Schema::hasColumn($table, $column), "Missing {$table}.{$column}");
+            $this->assertTrue(collect(Schema::getForeignKeys($table))->contains(fn (array $foreignKey) =>
+                ($foreignKey['columns'] ?? []) === [$column]
+                && ($foreignKey['foreign_table'] ?? null) === $referencedTable
+                && ($foreignKey['foreign_columns'] ?? []) === [$referencedColumn]
+                && strtolower((string) ($foreignKey['on_delete'] ?? '')) === $deleteAction
+            ), "Unexpected {$table}.{$column} foreign key.");
+        }
+
+        $this->assertTrue(Schema::hasColumns('gestion_stocks', [
+            'nom_produit', 'nom_fournisseur', 'prix_achat_unitaire', 'prix_vente_unitaire',
+            'id_historique', 'id_vente',
+        ]));
+    }
+
     public function test_migration_backfills_only_missing_historical_names(): void
     {
         $fournisseur = Fournisseur::create(['nom_ste' => 'Fournisseur snapshot']);

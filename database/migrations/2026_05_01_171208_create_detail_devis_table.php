@@ -14,6 +14,7 @@ return new class extends Migration
         Schema::create('detail_devis', function (Blueprint $table) {
             $table->id();
             $table->foreignId('id_devis')->constrained('devis', 'id_devis')->cascadeOnDelete();
+            $table->foreignId('id_produit')->nullable()->constrained('produits', 'id_produit')->nullOnDelete();
             $table->string('nom_produit');
             $table->integer('quantite');
             $table->decimal('prix_vente', 10, 2);

@@ -14,7 +14,10 @@ return new class extends Migration
         Schema::create('produits', function (Blueprint $table) {
             $table->id('id_produit');
             $table->string('nom_produit', 150);
-            // $table->foreignId('id_categorie')->constrained('categories', 'id_categorie')->onDelete('restrict');
+            $table->foreignId('id_categorie')->nullable()
+                ->constrained('categories', 'id_categorie')->restrictOnDelete();
+            $table->foreignId('id_fournisseur')->nullable()
+                ->constrained('fournisseurs', 'id_fournisseur')->restrictOnDelete();
             $table->decimal('prix_unitaire', 10, 2)->default(0);
             $table->decimal('prix_vente', 10, 2)->default(0);
             $table->integer('quantite_stock')->default(0);

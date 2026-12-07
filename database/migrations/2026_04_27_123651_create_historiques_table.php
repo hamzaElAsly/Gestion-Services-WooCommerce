@@ -16,6 +16,7 @@ return new class extends Migration
             $table->foreignId('id_client')->constrained('clients', 'id_client')->onDelete('cascade');
             $table->timestamp('date_service')->useCurrent();
             $table->decimal('charges', 10, 2)->default(0);
+            $table->decimal('tva', 5, 2)->default(0);
             $table->decimal('montant_total', 10, 2)->default(0);
             $table->text('remarque')->nullable();
             $table->enum('statut', ['en_cours', 'termine', 'annule'])->default('termine');

@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('detail_factures', function (Blueprint $table) {
             $table->id('id_detail');
             $table->foreignId('id_facture')->constrained('factures', 'id_facture')->cascadeOnDelete();
-            $table->foreignId('id_produit')->nullable()->constrained('produits', 'id_produit')->restrictOnDelete();
+            $table->foreignId('id_produit')->nullable()->constrained('produits', 'id_produit')->nullOnDelete();
             $table->string('nom_produit', 255);
             $table->string('nom_produit_libre', 255)->nullable();
             $table->enum('type_ligne', ['stock', 'libre'])->default('stock');
