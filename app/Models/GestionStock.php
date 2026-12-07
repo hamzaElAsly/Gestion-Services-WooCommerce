@@ -13,6 +13,8 @@ class GestionStock extends Model
 
     protected $fillable = [
         'id_produit',
+        'nom_produit',
+        'nom_fournisseur',
         'type_mouvement',
         'quantite',
         'date_mouvement',

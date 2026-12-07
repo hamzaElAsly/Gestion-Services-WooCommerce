@@ -44,6 +44,7 @@ Route::middleware(['auth'])->group(function () {
         ->only(['index', 'store', 'update', 'destroy']);
 
     // Produits
+    Route::delete('/produits/catalogue/vider', [ProduitController::class, 'viderCatalogue'])->name('produits.vider-catalogue');
     Route::resource('produits', ProduitController::class);
     Route::post('/produits/{produit}/ajouter-stock', [ProduitController::class, 'ajouterStock'])
         ->name('produits.ajouter-stock');

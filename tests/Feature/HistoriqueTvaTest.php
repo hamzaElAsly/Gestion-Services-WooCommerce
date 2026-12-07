@@ -33,6 +33,8 @@ class HistoriqueTvaTest extends TestCase
     public function test_modification_du_taux_et_des_lignes_recalcule_le_ttc_et_le_stock(): void
     {
         [$historique, $produit, $client] = $this->creerService(20);
+        $detail = $historique->details()->firstOrFail();
+        $produit->update(['prix_vente' => 750]);
 
         $this->actingAs(User::factory()->create())->put(route('historique.update', $historique), [
             'remarque' => 'Service modifié',
@@ -40,7 +42,7 @@ class HistoriqueTvaTest extends TestCase
             'charges' => 100,
             'tva' => 10,
             'produits' => [
-                ['id_produit' => $produit->id_produit, 'quantite' => 3],
+                ['id_detail' => $detail->id_detail, 'id_produit' => $produit->id_produit, 'quantite' => 3],
             ],
         ])->assertRedirect(route('historique.show', $historique));
 
@@ -48,6 +50,7 @@ class HistoriqueTvaTest extends TestCase
         $this->assertSame($client->id_client, $historique->id_client);
         $this->assertSame('10.00', $historique->tva);
         $this->assertSame('1760.00', $historique->montant_total);
+        $this->assertSame('500.00', $historique->details()->firstOrFail()->prix_vente);
         $this->assertSame(7, $produit->fresh()->quantite_stock);
     }
 

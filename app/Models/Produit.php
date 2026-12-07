@@ -87,6 +87,8 @@ class Produit extends Model
 
         GestionStock::create([
             'id_produit' => $this->id_produit,
+            'nom_produit' => $this->nom_produit,
+            'nom_fournisseur' => $this->fournisseur?->nom_ste,
             'type_mouvement' => 'SORTIE',
             'quantite' => $quantite,
             'description' => $description ?: "Utilisation lors d'un service",
@@ -107,6 +109,8 @@ class Produit extends Model
 
         GestionStock::create([
             'id_produit' => $this->id_produit,
+            'nom_produit' => $this->nom_produit,
+            'nom_fournisseur' => $this->fournisseur?->nom_ste,
             'type_mouvement' => 'ENTREE',
             'quantite' => $quantite,
             'description' => $description ?: 'Entrée de stock',

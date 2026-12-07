@@ -60,6 +60,7 @@ class VenteController extends Controller
     {
         $vente = Vente::with('details')->findOrFail($id);
         $lignesInitiales = old('produits', $vente->details->map(fn ($detail) => [
+            'id_detail' => $detail->id_detail,
             'type_ligne' => $detail->type_ligne ?: 'stock',
             'id_produit' => $detail->id_produit,
             'nom_produit' => $detail->nom_produit,
@@ -89,9 +90,12 @@ class VenteController extends Controller
     public function destroy(string $id, VenteService $ventes)
     {
         $vente = Vente::findOrFail($id);
+        $stockNonRestaurable = $vente->details()->where('type_ligne', 'stock')->whereNull('id_produit')->exists();
         try {
             $ventes->delete($vente);
-            return redirect()->route('vente.index')->with('success', 'Vente supprimée. Stock restauré automatiquement.');
+            return redirect()->route('vente.index')->with('success', $stockNonRestaurable
+                ? 'Vente supprimée. Le stock des produits existants a été restauré ; celui du produit supprimé ne pouvait pas l’être.'
+                : 'Vente supprimée. Stock restauré automatiquement.');
         } catch (Throwable $exception) {
             report($exception);
             return back()->with('error', 'La vente n’a pas pu être supprimée. Aucun changement n’a été conservé.');
@@ -150,7 +154,8 @@ class VenteController extends Controller
             'taux_tva' => ['required', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
             'produits' => ['required', 'array', 'min:1'],
             'produits.*.type_ligne' => ['required', Rule::in(['stock', 'libre'])],
-            'produits.*.id_produit' => ['required_if:produits.*.type_ligne,stock', 'nullable', 'integer', 'exists:produits,id_produit'],
+            'produits.*.id_detail' => ['nullable', 'integer'],
+            'produits.*.id_produit' => ['nullable', 'integer', 'exists:produits,id_produit'],
             'produits.*.nom_produit_libre' => ['required_if:produits.*.type_ligne,libre', 'nullable', 'string', 'max:255'],
             'produits.*.quantite' => ['required', 'integer', 'min:1'],
             'produits.*.prix_unitaire' => ['required', 'numeric', 'min:0', 'decimal:0,2'],

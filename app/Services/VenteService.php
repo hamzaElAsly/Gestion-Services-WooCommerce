@@ -26,7 +26,7 @@ class VenteService
                 ...$amounts,
             ]);
 
-            $this->saveLines($sale, $lines, $products);
+            $this->saveLines($sale, $lines, $products, collect());
             $this->adjustStock($sale, [], $this->stockQuantities($lines), $products, 'Vente');
 
             return $sale->load('details');
@@ -37,11 +37,12 @@ class VenteService
     {
         return DB::transaction(function () use ($sale, $data) {
             $sale = Vente::whereKey($sale->getKey())->lockForUpdate()->firstOrFail();
-            $oldLines = $sale->details()->get();
+            $oldLines = $sale->details()->get()->keyBy('id_detail');
             $lines = $this->normalizeLines($data['produits']);
             $products = $this->lockProducts($lines, $oldLines);
             $oldStock = $this->stockQuantitiesFromDetails($oldLines);
             $newStock = $this->stockQuantities($lines);
+            $this->assertRemovedProductLines($lines, $oldLines);
             $this->assertAvailableStock($lines, $products, $oldStock);
             $amounts = $this->calculateAmounts($lines, $data['charges'] ?? 0, $data['taux_tva'] ?? 0);
 
@@ -51,7 +52,7 @@ class VenteService
                 'charges' => $this->money($data['charges'] ?? 0),
                 ...$amounts,
             ]);
-            $this->saveLines($sale, $lines, $products);
+            $this->saveLines($sale, $lines, $products, $oldLines);
             $this->adjustStock($sale, $oldStock, $newStock, $products, 'Modification vente');
 
             return $sale->load('details');
@@ -76,10 +77,11 @@ class VenteService
     {
         return array_values(array_map(function (array $line) {
             $type = $line['type_ligne'];
-            $productId = $type === 'stock' ? (int) $line['id_produit'] : null;
+            $productId = $type === 'stock' && ! empty($line['id_produit']) ? (int) $line['id_produit'] : null;
             $name = $type === 'libre' ? trim($line['nom_produit_libre']) : null;
 
             return [
+                'id_detail' => isset($line['id_detail']) ? (int) $line['id_detail'] : null,
                 'type_ligne' => $type,
                 'id_produit' => $productId,
                 'nom_produit_libre' => $name,
@@ -115,6 +117,21 @@ class VenteService
         }
     }
 
+    private function assertRemovedProductLines(array $lines, Collection $oldLines): void
+    {
+        foreach ($lines as $line) {
+            if ($line['type_ligne'] !== 'stock' || $line['id_produit'] !== null) continue;
+
+            $previous = $oldLines->get($line['id_detail']);
+            if (! $previous || $previous->type_ligne !== 'stock' || $previous->id_produit !== null) {
+                throw new DomainException('Sélectionnez un produit actif du catalogue pour cette ligne.');
+            }
+            if ($line['quantite'] > $previous->quantite) {
+                throw new DomainException('La quantité ne peut pas être augmentée : le produit historique a été supprimé du catalogue.');
+            }
+        }
+    }
+
     private function calculateAmounts(array $lines, mixed $charges, mixed $rate): array
     {
         $lineCents = 0;
@@ -136,12 +153,21 @@ class VenteService
         ];
     }
 
-    private function saveLines(Vente $sale, array $lines, Collection $products): void
+    private function saveLines(Vente $sale, array $lines, Collection $products, Collection $oldLines): void
     {
         foreach ($lines as $line) {
-            $name = $line['type_ligne'] === 'stock'
-                ? $products->get($line['id_produit'])?->nom_produit
-                : $line['nom_produit_libre'];
+            $previous = $line['id_detail'] ? $oldLines->get($line['id_detail']) : null;
+            if ($line['type_ligne'] === 'stock' && $line['id_produit'] === null) {
+                if (! $previous || $previous->type_ligne !== 'stock' || $previous->id_produit !== null) {
+                    throw new DomainException('Cette ligne ne correspond pas à un produit historique supprimé.');
+                }
+                $name = $previous->nom_produit;
+                $line['nom_produit_libre'] = null;
+            } else {
+                $name = $line['type_ligne'] === 'stock'
+                    ? $products->get($line['id_produit'])?->nom_produit
+                    : $line['nom_produit_libre'];
+            }
 
             DetailVente::create([
                 'id_vente' => $sale->id_vente,
@@ -170,6 +196,8 @@ class VenteService
 
             GestionStock::create([
                 'id_produit' => $productId,
+                'nom_produit' => $product->nom_produit,
+                'nom_fournisseur' => $product->fournisseur?->nom_ste,
                 'id_vente' => $sale->id_vente,
                 'type_mouvement' => $difference > 0 ? 'SORTIE' : 'ENTREE',
                 'quantite' => abs($difference),
@@ -182,7 +210,7 @@ class VenteService
     {
         $quantities = [];
         foreach ($lines as $line) {
-            if ($line['type_ligne'] === 'stock') {
+            if ($line['type_ligne'] === 'stock' && $line['id_produit'] !== null) {
                 $quantities[$line['id_produit']] = ($quantities[$line['id_produit']] ?? 0) + $line['quantite'];
             }
         }

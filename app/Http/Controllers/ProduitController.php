@@ -6,6 +6,10 @@ use App\Models\Categorie;
 use App\Models\Fournisseur;
 use App\Models\Produit;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Throwable;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use App\Services\ApprovisionnementService;
@@ -33,8 +37,9 @@ class ProduitController extends Controller
         }
         $produits = $query->orderBy('nom_produit')->orderBy('id_produit')->paginate(15)->withQueryString();
         $fournisseurs = Fournisseur::orderBy('nom_ste')->get();
+        $nombreCatalogueTotal = Produit::withTrashed()->count();
 
-        return view('produits.index', compact('produits', 'fournisseurs'));
+        return view('produits.index', compact('produits', 'fournisseurs', 'nombreCatalogueTotal'));
     }
 
     public function create()
@@ -71,6 +76,8 @@ class ProduitController extends Controller
         // Enregistrer le mouvement d'entrée initial si stock > 0
         if ($validated['quantite_stock'] > 0) {
             $produit->mouvementsStock()->create([
+                'nom_produit' => $produit->nom_produit,
+                'nom_fournisseur' => $produit->fournisseur?->nom_ste,
                 'type_mouvement' => 'ENTREE',
                 'quantite' => $validated['quantite_stock'],
                 'description' => 'Stock initial lors de la création du produit',
@@ -129,6 +136,8 @@ class ProduitController extends Controller
         $diff = $validated['quantite_stock'] - $ancienStock;
         if ($diff !== 0) {
             $produit->mouvementsStock()->create([
+                'nom_produit' => $produit->nom_produit,
+                'nom_fournisseur' => $produit->fournisseur?->nom_ste,
                 'type_mouvement' => $diff > 0 ? 'ENTREE' : 'SORTIE',
                 'quantite' => abs($diff),
                 'description' => 'Ajustement manuel du stock',
@@ -146,6 +155,44 @@ class ProduitController extends Controller
         $produit->delete();
 
         return redirect()->route('produits.index')->with('success', 'Produit supprimé avec succès.');
+    }
+
+    public function viderCatalogue(Request $request)
+    {
+        Gate::authorize('clear-product-catalog');
+
+        $request->validate([
+            'confirmation' => ['required', 'string', Rule::in(['SUPPRIMER'])],
+        ], [
+            'confirmation.in' => 'Saisissez exactement SUPPRIMER pour confirmer cette opération.',
+        ]);
+
+        try {
+            $nombreSupprime = DB::transaction(function () {
+                $nombre = Produit::withTrashed()->count();
+
+                Produit::withTrashed()->orderBy('id_produit')->chunkById(200, function ($produits) {
+                    foreach ($produits as $produit) {
+                        $produit->forceDelete();
+                    }
+                }, 'id_produit');
+
+                return $nombre;
+            }, 3);
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return redirect()->route('produits.index')->with('error',
+                'Le catalogue n’a pas été vidé : une relation non prévue bloque la suppression. Aucune suppression partielle n’a été conservée.');
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return redirect()->route('produits.index')->with('error',
+                'Le catalogue n’a pas pu être vidé. La transaction a été annulée.');
+        }
+
+        return redirect()->route('produits.index')->with('success',
+            'Le catalogue a été vidé avec succès. Toutes les données historiques ont été conservées.');
     }
 
     public function ajouterStock(Request $request, Produit $produit)

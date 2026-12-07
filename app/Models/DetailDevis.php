@@ -11,6 +11,7 @@ class DetailDevis extends Model
 
     protected $fillable = [
         'id_devis',
+        'id_produit',
         'nom_produit',
         'quantite',
         'prix_vente',
@@ -25,6 +26,11 @@ class DetailDevis extends Model
     public function Devis()
     {
         return $this->belongsTo(Devis::class, 'id_devis', 'id_devis');
+    }
+
+    public function produit()
+    {
+        return $this->belongsTo(Produit::class, 'id_produit', 'id_produit')->withTrashed();
     }
 
     // public function produit() 

@@ -14,6 +14,7 @@ class DetailHistorique extends Model
     protected $fillable = [
         'id_historique',
         'id_produit',
+        'nom_produit',
         'quantite_utilisee',
         'prix_vente',
         'prix_total',
@@ -31,7 +32,7 @@ class DetailHistorique extends Model
 
     public function produit()
     {
-        return $this->belongsTo(Produit::class, 'id_produit', 'id_produit');
+        return $this->belongsTo(Produit::class, 'id_produit', 'id_produit')->withTrashed();
     }
 
     protected static function boot()

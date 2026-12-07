@@ -51,14 +51,10 @@ class DashboardController extends Controller
         $nbVentesTotal      = Vente::count();
 
         $totalPrixVentes = Vente::sum('montant_total')+ Historique::where('statut', 'termine')->sum('montant_total');
-        $totalAchatsVentes = DetailVente::join('produits','detail_ventes.id_produit','=','produits.id_produit')
-            ->selectRaw('SUM(detail_ventes.quantite * produits.prix_unitaire) as total')
-            ->value('total') ?? 0;
-        $totalAchatsServices = DetailHistorique::join('produits','detail_historiques.id_produit','=','produits.id_produit')
-            ->selectRaw('SUM(detail_historiques.quantite_utilisee * produits.prix_unitaire) as total')
-            ->value('total') ?? 0;
-        $totalPrixAchats = $totalAchatsVentes + $totalAchatsServices;
-        $profit = $totalPrixVentes - $totalPrixAchats;
+        // Les coûts d'achat historiques ne sont pas enregistrés sur les anciennes lignes.
+        // Ne pas recalculer ces coûts depuis les prix courants du catalogue.
+        $totalPrixAchats = null;
+        $profit = null;
 
         // BLOC 4 — STOCK & PRODUITS ══════════════════════════════════════════════════
 

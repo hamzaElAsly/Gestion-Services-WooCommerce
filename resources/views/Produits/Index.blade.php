@@ -12,9 +12,16 @@
         </ol>
       </nav>
     </div>
-    <a href="{{ route('produits.create') }}" class="btn btn-primary">
-      <i class="bi bi-plus-lg me-1"></i> Nouveau Produit
-    </a>
+    <div class="d-flex flex-wrap gap-2">
+      @can('clear-product-catalog')
+        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#viderCatalogueModal">
+          <i class="bi bi-trash3 me-1" aria-hidden="true"></i> Vider le catalogue
+        </button>
+      @endcan
+      <a href="{{ route('produits.create') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i> Nouveau Produit
+      </a>
+    </div>
   </div>
 
   <!-- Filtres -->
@@ -215,4 +222,41 @@
       </div>
     @endif
   </div>
+
+  @can('clear-product-catalog')
+  <div class="modal fade" id="viderCatalogueModal" tabindex="-1" aria-labelledby="viderCatalogueTitle" aria-describedby="viderCatalogueDescription" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form class="modal-content" method="POST" action="{{ route('produits.vider-catalogue') }}">
+        @csrf
+        @method('DELETE')
+        <div class="modal-header">
+          <h2 class="modal-title fs-5 text-danger" id="viderCatalogueTitle"><i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>Vider entièrement le catalogue ?</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+        </div>
+        <div class="modal-body">
+          <p id="viderCatalogueDescription">Cette opération supprimera définitivement tous les produits et leurs quantités disponibles. Vos anciennes prestations, ventes, devis, factures et mouvements de stock seront conservés.</p>
+          <p class="alert alert-warning py-2 mb-3"><strong>{{ number_format($nombreCatalogueTotal, 0, ',', ' ') }}</strong> produit(s) seront supprimés, y compris ceux déjà archivés.</p>
+          <label for="confirmationCatalogue" class="form-label">Saisissez <code>SUPPRIMER</code> pour confirmer.</label>
+          <input id="confirmationCatalogue" name="confirmation" class="form-control" type="text" autocomplete="off" required aria-describedby="confirmationCatalogueHelp">
+          <div id="confirmationCatalogueHelp" class="form-text">La suppression sera annulée si une autre relation bloque la conservation des historiques.</div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
+          <button type="submit" class="btn btn-danger" id="confirmViderCatalogue" disabled>Vider le catalogue</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  @endcan
 @endsection
+
+@push('scripts')
+<script>
+(() => {
+  const input = document.getElementById('confirmationCatalogue');
+  const button = document.getElementById('confirmViderCatalogue');
+  if (!input || !button) return;
+  input.addEventListener('input', () => { button.disabled = input.value !== 'SUPPRIMER'; });
+})();
+</script>
+@endpush

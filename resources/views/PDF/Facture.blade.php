@@ -26,7 +26,7 @@
     <tbody>
         <tr><td colspan="2" class="pdf-muted">Frais de service</td><td colspan="3" class="pdf-text-right pdf-money">{{ number_format($historique->charges, 2) }} MAD</td></tr>
         @forelse($historique->details as $idx => $detail)
-            <tr><td class="pdf-muted">{{ $idx + 1 }}</td><td>{{ $detail->produit->nom_produit ?? 'N/A' }}</td><td class="pdf-text-center">{{ $detail->quantite_utilisee }}</td><td class="pdf-text-right pdf-nowrap pdf-money">{{ number_format($detail->prix_vente, 2) }} MAD</td><td class="pdf-text-right pdf-nowrap pdf-money">{{ number_format($detail->prix_total, 2) }} MAD</td></tr>
+            <tr><td class="pdf-muted">{{ $idx + 1 }}</td><td>{{ $detail->nom_produit ?: ($detail->produit?->nom_produit ?? 'N/A') }}</td><td class="pdf-text-center">{{ $detail->quantite_utilisee }}</td><td class="pdf-text-right pdf-nowrap pdf-money">{{ number_format($detail->prix_vente, 2) }} MAD</td><td class="pdf-text-right pdf-nowrap pdf-money">{{ number_format($detail->prix_total, 2) }} MAD</td></tr>
         @empty
             <tr><td colspan="5" class="pdf-empty">Aucun produit utilisé pour cette prestation.</td></tr>
         @endforelse

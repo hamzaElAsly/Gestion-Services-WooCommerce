@@ -39,32 +39,32 @@ class RapportHistoriqueTest extends TestCase
 
     public function test_filtre_annee_uniquement_et_totaux(): void
     {
-        $this->verifierRapport(['annee' => 2026], 3, 2100.0, 300.0);
+        $this->verifierRapport(['annee' => 2026], 3, 2100.0);
     }
 
     public function test_filtre_annee_et_mois(): void
     {
-        $this->verifierRapport(['annee' => 2026, 'mois' => 8], 2, 1800.0, 200.0);
+        $this->verifierRapport(['annee' => 2026, 'mois' => 8], 2, 1800.0);
     }
 
     public function test_filtre_annee_mois_et_jour(): void
     {
-        $this->verifierRapport(['annee' => 2026, 'mois' => 8, 'jour' => 11], 1, 1200.0, 100.0);
+        $this->verifierRapport(['annee' => 2026, 'mois' => 8, 'jour' => 11], 1, 1200.0);
     }
 
     public function test_filtre_client_et_annee(): void
     {
-        $this->verifierRapport(['annee' => 2026, 'id_client' => $this->clientA->id_client], 2, 1800.0, 200.0);
+        $this->verifierRapport(['annee' => 2026, 'id_client' => $this->clientA->id_client], 2, 1800.0);
     }
 
     public function test_filtre_client_annee_et_mois(): void
     {
-        $this->verifierRapport(['annee' => 2026, 'mois' => 9, 'id_client' => $this->clientB->id_client], 1, 300.0, 100.0);
+        $this->verifierRapport(['annee' => 2026, 'mois' => 9, 'id_client' => $this->clientB->id_client], 1, 300.0);
     }
 
     public function test_filtre_client_annee_mois_et_jour(): void
     {
-        $this->verifierRapport(['annee' => 2026, 'mois' => 8, 'jour' => 12, 'id_client' => $this->clientA->id_client], 1, 600.0, 100.0);
+        $this->verifierRapport(['annee' => 2026, 'mois' => 8, 'jour' => 12, 'id_client' => $this->clientA->id_client], 1, 600.0);
     }
 
     public function test_service_invoice_pdf_uses_the_shared_layout_and_paginates_many_lines(): void
@@ -109,18 +109,18 @@ class RapportHistoriqueTest extends TestCase
         $this->assertGreaterThanOrEqual(2, count($pages[0]));
         $this->assertStringContainsString('Frais', view('PDF.historique-mensuel', [
             'historiques' => \App\Models\Historique::with(['client', 'details.produit'])->whereYear('date_service', 2026)->get(),
-            'totalVenteMois' => 11000, 'totalHt' => 11000, 'totalTva' => 0, 'totalAchatMois' => 5500,
+            'totalVenteMois' => 11000, 'totalHt' => 11000, 'totalTva' => 0, 'totalAchatMois' => null,
             'titreRapport' => 'Rapport annuel 2026', 'annee' => 2026, 'mois' => null, 'jour' => null, 'idClient' => null, 'nomMois' => null,
         ])->render());
     }
 
-    private function verifierRapport(array $filtres, int $nombre, float $total, float $cout): void
+    private function verifierRapport(array $filtres, int $nombre, float $total): void
     {
         $response = $this->actingAs($this->user)->get(route('historique.mensuel', $filtres));
         $response->assertOk();
         $response->assertViewHas('historiques', fn ($items) => $items->count() === $nombre);
         $response->assertViewHas('totalVenteMois', fn ($valeur) => abs((float) $valeur - $total) < 0.001);
-        $response->assertViewHas('totalAchatMois', fn ($valeur) => abs((float) $valeur - $cout) < 0.001);
+        $response->assertViewHas('totalAchatMois', null);
     }
 
     private function ajouterService(Client $client, Produit $produit, string $date, float $total): void

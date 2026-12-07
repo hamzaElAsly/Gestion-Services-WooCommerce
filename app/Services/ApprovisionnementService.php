@@ -35,6 +35,8 @@ class ApprovisionnementService
 
             return GestionStock::create([
                 'id_produit' => $produit->id_produit,
+                'nom_produit' => $produit->nom_produit,
+                'nom_fournisseur' => $produit->fournisseur?->nom_ste,
                 'id_fournisseur' => $idFournisseur,
                 'type_mouvement' => 'ENTREE',
                 'quantite' => $quantite,

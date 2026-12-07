@@ -15,6 +15,18 @@
     </div>
 </div>
 
+@if($historique->details->contains(fn ($detail) => !$detail->produit || $detail->produit->trashed()))
+    <div class="alert alert-warning" role="status">
+        <strong>Des produits de ce service ne sont plus actifs dans le catalogue.</strong>
+        Les désignations et quantités historiques seront conservées lors de l’enregistrement. Leur stock ne pourra pas être restauré.
+        <ul class="mb-0 mt-2">
+            @foreach($historique->details->filter(fn ($detail) => !$detail->produit || $detail->produit->trashed()) as $detail)
+                <li>{{ $detail->nom_produit ?: ($detail->produit?->nom_produit ?? 'Produit supprimé') }} — {{ $detail->quantite_utilisee }} unité(s)</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
 <form method="POST" action="{{ route('historique.update', $historique) }}">
 @csrf
 @method('PUT')
@@ -122,28 +134,29 @@
                     @foreach($historique->details as $index => $detail)
                     <div class="row mb-2 produit-row">
 
-                        <!-- Produit -->
-                        <div class="col-md-4">
-                            <select name="produits[{{ $index }}][id_produit]" 
-                                    class="form-select produit-select">
-                                @foreach($produits as $produit)
-                                    <option value="{{ $produit->id_produit }}"
-                                            data-prix="{{ $produit->prix_vente }}"
-                                            {{ $produit->id_produit == $detail->id_produit ? 'selected' : '' }}>
-                                        {{ $produit->nom_produit }} #{{ $produit->id_produit }} · {{ $produit->fournisseur->nom_ste ?? 'Aucun fournisseur' }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <!-- Quantité -->
-                        <div class="col-md-3">
-                            <input type="number"
-                                name="produits[{{ $index }}][quantite]"
-                                class="form-control produit-quantite"
-                                value="{{ $detail->quantite_utilisee }}"
-                                min="1">
-                        </div>
+                        @if(!$detail->id_produit || !$detail->produit || $detail->produit->trashed())
+                            <div class="col-md-4">
+                                <input type="text" class="form-control" value="{{ $detail->nom_produit ?: ($detail->produit?->nom_produit ?? 'Produit supprimé') }}" disabled>
+                                <small class="text-muted">Produit supprimé · ligne historique conservée</small>
+                            </div>
+                            <div class="col-md-3"><input type="number" class="form-control" value="{{ $detail->quantite_utilisee }}" disabled></div>
+                        @else
+                            <div class="col-md-4">
+                                <input type="hidden" name="produits[{{ $index }}][id_detail]" value="{{ $detail->id_detail }}">
+                                <select name="produits[{{ $index }}][id_produit]" class="form-select produit-select">
+                                    @foreach($produits as $produit)
+                                        <option value="{{ $produit->id_produit }}"
+                                                data-prix="{{ $produit->id_produit == $detail->id_produit ? $detail->prix_vente : $produit->prix_vente }}"
+                                                {{ $produit->id_produit == $detail->id_produit ? 'selected' : '' }}>
+                                            {{ $produit->nom_produit }} #{{ $produit->id_produit }} · {{ $produit->fournisseur->nom_ste ?? 'Aucun fournisseur' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <input type="number" name="produits[{{ $index }}][quantite]" class="form-control produit-quantite" value="{{ $detail->quantite_utilisee }}" min="1">
+                            </div>
+                        @endif
 
                         <!-- Total -->
                         <div class="col-md-3">
@@ -155,7 +168,11 @@
 
                         <!-- Delete -->
                         <div class="col-md-2">
-                            <button type="button" class="btn btn-danger remove-produit">❌</button>
+                            @if(!$detail->id_produit || !$detail->produit || $detail->produit->trashed())
+                                <button type="button" class="btn btn-danger" disabled aria-label="Ligne historique conservée">×</button>
+                            @else
+                                <button type="button" class="btn btn-danger remove-produit">×</button>
+                            @endif
                         </div>
 
                     </div>

@@ -121,8 +121,10 @@
             <tr>
               <td class="text-muted">{{ $mvt->id_stock }}</td>
               <td>
-                <div class="fw-semibold">{{ $mvt->produit->nom_produit ?? 'N/A' }}</div>
-                <div class="text-muted" style="font-size:11.5px;">#{{ $mvt->id_produit }} · {{ $mvt->produit->categorie->nom_categorie ?? '' }}
+                <div class="fw-semibold">{{ $mvt->nom_produit ?: ($mvt->produit?->nom_produit ?? 'N/A') }}
+                  @if(!$mvt->id_produit)<span class="badge bg-secondary-subtle text-secondary">Produit supprimé</span>@endif
+                </div>
+                <div class="text-muted" style="font-size:11.5px;">{{ $mvt->id_produit ? '#'.$mvt->id_produit.' · ' : '' }}{{ $mvt->produit?->categorie?->nom_categorie ?? '' }}
                 </div>
               </td>
               @php

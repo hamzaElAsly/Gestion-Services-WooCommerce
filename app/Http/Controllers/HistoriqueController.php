@@ -12,6 +12,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
 
 class HistoriqueController extends Controller
 {
@@ -26,7 +27,7 @@ class HistoriqueController extends Controller
             'date_fin.after_or_equal' => 'La date de fin doit être supérieure ou égale à la date de début.',
         ]);
 
-        $query = Historique::with(['client', 'details'])
+        $query = Historique::with(['client', 'details.produit'])
             ->orderBy('date_service', 'desc');
 
         if ($request->filled('client_id')) {
@@ -123,6 +124,7 @@ class HistoriqueController extends Controller
                     DetailHistorique::create([
                         'id_historique' => $historique->id_historique,
                         'id_produit' => $produit->id_produit,
+                        'nom_produit' => $produit->nom_produit,
                         'quantite_utilisee' => $item['quantite'],
                         'prix_vente' => $produit->prix_vente,
                         'prix_total' => $prixTotal,
@@ -178,6 +180,7 @@ class HistoriqueController extends Controller
             'remarque' => 'nullable|string',
             'statut' => 'required|in:en_cours,termine,annule',
             'produits' => 'nullable|array',
+            'produits.*.id_detail' => ['nullable', 'integer', Rule::exists('detail_historiques', 'id_detail')->where('id_historique', $historique->id_historique)],
             'produits.*.id_produit' => 'required_with:produits|exists:produits,id_produit',
             'produits.*.quantite' => 'required_with:produits|integer|min:1',
             'charges' => 'nullable|numeric|min:0',
@@ -190,13 +193,21 @@ class HistoriqueController extends Controller
             $charges = (float) ($validated['charges'] ?? 0);
             $tva = (float) ($validated['tva'] ?? 0);
             // 📌 1. Récupérer anciens produits
-            $anciensDetails = $historique->details()->get()->keyBy('id_produit');
+            $anciensDetails = $historique->details()->get();
+            $anciensIds = $anciensDetails->pluck('id_produit')->filter()->unique();
+            $produitsActifs = Produit::whereIn('id_produit', $anciensIds)->get()->keyBy('id_produit');
+            $lignesProduitSupprime = $anciensDetails->filter(fn (DetailHistorique $detail) =>
+                ! $detail->id_produit || ! $produitsActifs->has($detail->id_produit)
+            );
+            $restaurationImpossible = $lignesProduitSupprime->isNotEmpty();
             // 📌 2. Remettre stock (rollback total ancien)
             foreach ($anciensDetails as $detail) {
-                $produit = Produit::find($detail->id_produit);
+                $produit = $produitsActifs->get($detail->id_produit);
                 if ($produit) {
                     $produit->increment('quantite_stock', $detail->quantite_utilisee);
                     $produit->mouvementsStock()->create([
+                        'nom_produit' => $detail->nom_produit ?: $produit->nom_produit,
+                        'nom_fournisseur' => $produit->fournisseur?->nom_ste,
                         'type_mouvement' => 'ENTREE',
                         'quantite' => $detail->quantite_utilisee,
                         'description' => "Restauration avant modification du service #{$historique->id_historique}",
@@ -208,20 +219,40 @@ class HistoriqueController extends Controller
             $historique->details()->delete();
             $montantTotal = 0;
 
+            foreach ($lignesProduitSupprime as $detail) {
+                DB::table('detail_historiques')->insert([
+                    'id_historique' => $historique->id_historique,
+                    'id_produit' => $detail->id_produit,
+                    'nom_produit' => $detail->nom_produit ?: $detail->produit?->nom_produit,
+                    'quantite_utilisee' => $detail->quantite_utilisee,
+                    'prix_vente' => $detail->prix_vente,
+                    'prix_total' => $detail->prix_total,
+                    'created_at' => $detail->created_at,
+                    'updated_at' => $detail->updated_at,
+                ]);
+                $montantTotal += (float) $detail->prix_total;
+            }
+
             // 📌 4. Ajouter nouveaux produits
             if (!empty($produits)) {
                 foreach ($produits as $item) {
                     $produit = Produit::findOrFail($item['id_produit']);
+                    $ancienDetail = isset($item['id_detail']) ? $anciensDetails->firstWhere('id_detail', (int) $item['id_detail']) : null;
+                    $memeProduitHistorique = $ancienDetail
+                        && $ancienDetail->id_produit !== null
+                        && (int) $ancienDetail->id_produit === (int) $produit->id_produit;
                     // 🔴 Vérifier stock
                     if ($produit->quantite_stock < $item['quantite']) {
                         throw new \Exception("Stock insuffisant pour : {$produit->nom_produit}");
                     }
-                    $prixTotal = $produit->prix_vente * $item['quantite'];
+                    $prixVente = $memeProduitHistorique ? $ancienDetail->prix_vente : $produit->prix_vente;
+                    $prixTotal = $prixVente * $item['quantite'];
                     DetailHistorique::create([
                         'id_historique' => $historique->id_historique,
                         'id_produit' => $produit->id_produit,
+                        'nom_produit' => $memeProduitHistorique ? $ancienDetail->nom_produit : $produit->nom_produit,
                         'quantite_utilisee' => $item['quantite'],
-                        'prix_vente' => $produit->prix_vente,
+                        'prix_vente' => $prixVente,
                         'prix_total' => $prixTotal,
                     ]);
                     // 🔻 Décrément stock
@@ -248,7 +279,9 @@ class HistoriqueController extends Controller
             DB::commit();
 
             return redirect()->route('historique.show', $historique)
-                ->with('success', 'Service modifié avec succès.');
+                ->with('success', $restaurationImpossible
+                    ? 'Service modifié. Les lignes des produits supprimés ont été conservées, mais leur stock ne peut pas être restauré.'
+                    : 'Service modifié avec succès.');
 
         } catch (\Exception $e) {
 
@@ -276,13 +309,20 @@ class HistoriqueController extends Controller
     {
         DB::beginTransaction();
         try {
+            $restaurationImpossible = false;
             // Restaurer le stock pour chaque produit
             foreach ($historique->details as $detail) {
                 $produit = $detail->produit;
+                if (! $produit) {
+                    $restaurationImpossible = true;
+                    continue;
+                }
                 $produit->increment('quantite_stock', $detail->quantite_utilisee);
 
                 // Enregistrer le mouvement de retour
                 $produit->mouvementsStock()->create([
+                    'nom_produit' => $detail->nom_produit ?: $produit->nom_produit,
+                    'nom_fournisseur' => $produit->fournisseur?->nom_ste,
                     'type_mouvement' => 'ENTREE',
                     'quantite' => $detail->quantite_utilisee,
                     'description' => "Annulation du service #{$historique->id_historique}",
@@ -293,7 +333,9 @@ class HistoriqueController extends Controller
             DB::commit();
 
             return redirect()->route('historique.index')
-                ->with('success', 'Service supprimé. Le stock a été restauré.');
+                ->with('success', $restaurationImpossible
+                    ? 'Service supprimé. Le stock lié aux produits supprimés n’a pas pu être restauré.'
+                    : 'Service supprimé. Le stock a été restauré.');
 
         } catch (\Exception $e) {
             DB::rollBack();
@@ -335,11 +377,8 @@ class HistoriqueController extends Controller
         $totalHt = (float) $historiques->sum(fn (Historique $historique) => $historique->total_ht);
         $totalTva = round($totalVenteMois - $totalHt, 2);
 
-        $detailsQuery = DetailHistorique::query()
-            ->join('produits', 'detail_historiques.id_produit', '=', 'produits.id_produit')
-            ->whereHas('historique', fn (Builder $query) => $this->appliquerFiltresRapport($query, $filtres));
-        $totalAchatMois = (float) $detailsQuery
-            ->sum(DB::raw('detail_historiques.quantite_utilisee * produits.prix_unitaire'));
+        // Les achats historiques ne peuvent pas être déduits du catalogue actuel.
+        $totalAchatMois = null;
 
         $annee = $filtres['annee'];
         $mois = $filtres['mois'];

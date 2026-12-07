@@ -12,7 +12,7 @@
     <div class="pdf-stat"><div class="pdf-stat-value">{{ number_format($historiques->count(), 0) }}</div><div class="pdf-stat-label">Services réalisés</div></div>
     <div class="pdf-stat"><div class="pdf-stat-value">{{ number_format($totalVenteMois, 2) }} MAD</div><div class="pdf-stat-label">Chiffre d’affaires TTC</div><div class="pdf-company-sub">HT {{ number_format($totalHt, 2) }} · TVA {{ number_format($totalTva, 2) }}</div></div>
     <div class="pdf-stat"><div class="pdf-stat-value">{{ number_format($historiques->unique('id_client')->count(), 0) }}</div><div class="pdf-stat-label">Clients servis</div></div>
-    <div class="pdf-stat"><div class="pdf-stat-value">{{ number_format($totalAchatMois, 2) }} MAD</div><div class="pdf-stat-label">Achats produits</div></div>
+    <div class="pdf-stat"><div class="pdf-stat-value">{{ $totalAchatMois !== null ? number_format($totalAchatMois, 2).' MAD' : '—' }}</div><div class="pdf-stat-label">Coût historique</div></div>
 </div>
 
 <table class="pdf-table pdf-report-table">
@@ -26,7 +26,7 @@
                 <td class="pdf-nowrap">{{ $historique->date_service->format('d/m/Y') }}</td>
                 <td class="report-products">
                     @forelse($historique->details as $detail)
-                        <span class="pdf-product-item">{{ $detail->produit->nom_produit ?? '?' }} × {{ $detail->quantite_utilisee }} · {{ number_format($detail->prix_total, 2) }} MAD</span>
+                        <span class="pdf-product-item">{{ $detail->nom_produit ?: ($detail->produit?->nom_produit ?? '?') }} × {{ $detail->quantite_utilisee }} · {{ number_format($detail->prix_total, 2) }} MAD</span>
                     @empty
                         <span class="pdf-muted">Aucun produit</span>
                     @endforelse

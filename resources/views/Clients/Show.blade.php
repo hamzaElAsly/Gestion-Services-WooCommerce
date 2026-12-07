@@ -89,7 +89,8 @@
                             <td>{{ $h->date_service->format('d/m/Y') }}</td>
                             <td>
                                 @foreach($h->details->take(2) as $d)
-                                    <span class="badge bg-light text-dark me-1">{{ $d->produit->nom_produit ?? '?' }}</span>
+                                    <span class="badge bg-light text-dark me-1">{{ $d->nom_produit ?: ($d->produit?->nom_produit ?? '?') }}</span>
+                                    @if(!$d->id_produit)<small class="text-muted">Produit supprimé</small>@endif
                                 @endforeach
                                 @if($h->details->count() > 2)
                                     <span class="text-muted">+{{ $h->details->count() - 2 }}</span>

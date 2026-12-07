@@ -75,7 +75,10 @@ class FournisseurController extends Controller
         $approQuery
             ->when($filtres['date_debut'] ?? null, fn (Builder $q, string $date) => $q->whereDate('date_mouvement', '>=', $date))
             ->when($filtres['date_fin'] ?? null, fn (Builder $q, string $date) => $q->whereDate('date_mouvement', '<=', $date))
-            ->when($filtres['supply_search'] ?? null, fn (Builder $q, string $name) => $q->whereHas('produit', fn (Builder $p) => $p->where('nom_produit', 'like', "%{$name}%")));
+            ->when($filtres['supply_search'] ?? null, fn (Builder $q, string $name) => $q->where(function (Builder $search) use ($name) {
+                $search->where('nom_produit', 'like', "%{$name}%")
+                    ->orWhereHas('produit', fn (Builder $p) => $p->where('nom_produit', 'like', "%{$name}%"));
+            }));
         $approvisionnements = $approQuery->orderByDesc('date_mouvement')->paginate(10, ['*'], 'supply_page')->withQueryString();
 
         $tousApprovisionnements = $fournisseur->approvisionnements()->where('type_mouvement', 'ENTREE')

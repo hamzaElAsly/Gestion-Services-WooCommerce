@@ -119,6 +119,7 @@
         row.querySelectorAll('.invoice-quantity,.invoice-price').forEach(field=>field.addEventListener('input',recalculate));
         row.querySelector('.remove-invoice-line').addEventListener('click',()=>{hideSuggestions();document.removeEventListener('click',outside);window.removeEventListener('scroll',positionSuggestions,true);window.removeEventListener('resize',positionSuggestions);row.remove();updateEmpty();recalculate();});
         if(initial.id_produit){input.value=initial.nom_produit||initial.nom_produit_libre||'';idInput.value=initial.id_produit;typeInput.value='stock';detailInput.value=initial.id_detail||'';row.querySelector('.invoice-product-meta').textContent='Produit du catalogue · Désignation et prix historiques conservés';}
+        else if(initial.type_ligne==='stock'&&initial.id_detail){input.value=initial.nom_produit||'';typeInput.value='stock';detailInput.value=initial.id_detail;row.querySelector('.invoice-product-meta').textContent='Produit supprimé du catalogue · ligne historique conservée';}
         else if(initial.nom_produit_libre){input.value=initial.nom_produit_libre;typeInput.value='libre';detailInput.value=initial.id_detail||'';row.querySelector('.invoice-product-meta').textContent='Produit libre';}
         row.querySelector('.invoice-quantity').value=String(initial.quantite ?? 1);
         row.querySelector('.invoice-price').value=String(initial.prix_unitaire ?? '');

@@ -133,7 +133,8 @@
               <td>
                 @foreach ($h->details->take(2) as $d)
                   <span class="badge bg-light text-dark border me-1" style="font-size:11px;">
-                    {{ $d->produit->nom_produit ?? '?' }} ×{{ $d->quantite_utilisee }}
+                    {{ $d->nom_produit ?: ($d->produit?->nom_produit ?? '?') }} ×{{ $d->quantite_utilisee }}
+                    @if(!$d->id_produit)<span class="badge bg-secondary-subtle text-secondary">Produit supprimé</span>@endif
                   </span>
                 @endforeach
                 @if ($h->details->count() > 2)

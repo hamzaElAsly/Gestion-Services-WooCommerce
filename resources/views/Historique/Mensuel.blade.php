@@ -109,9 +109,10 @@
                 </div>
                 <div>
                     <div class="stat-value" style="font-size:20px;">
-                        {{ number_format($totalAchatMois, 2) }}
+                        {{ $totalAchatMois !== null ? number_format($totalAchatMois, 2) : '—' }}
                     </div>
                     <div class="stat-label">Coût Total (MAD)</div>
+                    @if($totalAchatMois === null)<small class="text-muted">Coût historique indisponible</small>@endif
                 </div>
             </div>
         </div>
@@ -123,9 +124,10 @@
                 </div>
                 <div>
                     <div class="stat-value" style="font-size:20px;">
-                        {{ number_format($totalVenteMois - $totalAchatMois, 2) }}
+                        {{ $totalAchatMois !== null ? number_format($totalVenteMois - $totalAchatMois, 2) : '—' }}
                     </div>
                     <div class="stat-label">Profit (MAD)</div>
+                    @if($totalAchatMois === null)<small class="text-muted">Coût historique indisponible</small>@endif
                 </div>
             </div>
         </div>
@@ -162,7 +164,8 @@
                     <td>
                         @foreach($h->details as $d)
                             <div style="font-size:12px;" class="text-muted">
-                                • {{ $d->produit->nom_produit ?? '?' }} × {{ $d->quantite_utilisee }}
+                        • {{ $d->nom_produit ?: ($d->produit?->nom_produit ?? '?') }} × {{ $d->quantite_utilisee }}
+                        @if(!$d->id_produit)<span class="badge bg-secondary-subtle text-secondary">Produit supprimé</span>@endif
                                 <span class="text-primary">= {{ number_format($d->prix_total, 2) }} MAD</span>
                             </div>
                         @endforeach

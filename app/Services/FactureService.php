@@ -67,7 +67,7 @@ class FactureService
             return [
                 'id_detail' => isset($line['id_detail']) ? (int) $line['id_detail'] : null,
                 'type_ligne' => $type,
-                'id_produit' => $type === 'stock' ? (int) $line['id_produit'] : null,
+                'id_produit' => $type === 'stock' && ! empty($line['id_produit']) ? (int) $line['id_produit'] : null,
                 'nom_produit_libre' => $type === 'libre' ? $name : null,
                 'quantite' => (int) $line['quantite'],
                 'prix_vente' => $this->money($line['prix_unitaire']),
@@ -126,18 +126,28 @@ class FactureService
     {
         foreach ($lines as $line) {
             $previous = $oldDetails?->get($line['id_detail']);
+            $sameProductId = $previous && (
+                ($previous->id_produit === null && $line['id_produit'] === null)
+                || ($previous->id_produit !== null && $line['id_produit'] !== null && (int) $previous->id_produit === (int) $line['id_produit'])
+            );
             $sameHistoricalProduct = $previous
                 && $line['type_ligne'] === 'stock'
                 && $previous->type_ligne === 'stock'
-                && (int) $previous->id_produit === $line['id_produit'];
+                && $sameProductId;
 
             if ($line['type_ligne'] === 'stock') {
                 $product = $products->get($line['id_produit']);
-                if (! $product || ($product->trashed() && ! $sameHistoricalProduct)) {
-                    throw new DomainException('Un produit sélectionné n’est plus disponible dans le catalogue.');
+                if ($line['id_produit'] === null && $sameHistoricalProduct) {
+                    $name = $previous->nom_produit;
+                    $freeName = null;
+                    $product = null;
+                } else {
+                    if (! $product || ($product->trashed() && ! $sameHistoricalProduct)) {
+                        throw new DomainException('Un produit sélectionné n’est plus disponible dans le catalogue.');
+                    }
+                    $name = $sameHistoricalProduct ? $previous->nom_produit : $product->nom_produit;
+                    $freeName = null;
                 }
-                $name = $sameHistoricalProduct ? $previous->nom_produit : $product->nom_produit;
-                $freeName = null;
             } else {
                 $name = $line['nom_produit_libre'];
                 $freeName = $line['nom_produit_libre'];

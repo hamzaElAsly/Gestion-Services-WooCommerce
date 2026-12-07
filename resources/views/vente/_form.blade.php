@@ -109,7 +109,7 @@
     function addLine(initial = {}) {
         const index = nextIndex++;
         const row = document.createElement('tr');
-        row.innerHTML = `<td><div class="sale-line-heading">Produit <span class="sale-line-number"></span></div><div class="sale-autocomplete"><input type="text" class="form-control sale-name" name="produits[${index}][nom_produit_libre]" maxlength="255" placeholder="Rechercher ou saisir un produit..." autocomplete="off" required><input type="hidden" class="sale-id" name="produits[${index}][id_produit]"><input type="hidden" class="sale-type" name="produits[${index}][type_ligne]" value="libre"><div class="sale-suggestions" hidden role="listbox"></div><div class="form-text sale-stock text-muted" aria-live="polite"></div></div><div class="invalid-feedback sale-name-error">Saisissez une désignation de produit.</div></td>
+        row.innerHTML = `<td><div class="sale-line-heading">Produit <span class="sale-line-number"></span></div><div class="sale-autocomplete"><input type="text" class="form-control sale-name" name="produits[${index}][nom_produit_libre]" maxlength="255" placeholder="Rechercher ou saisir un produit..." autocomplete="off" required><input type="hidden" class="sale-id" name="produits[${index}][id_produit]"><input type="hidden" class="sale-detail-id" name="produits[${index}][id_detail]"><input type="hidden" class="sale-type" name="produits[${index}][type_ligne]" value="libre"><div class="sale-suggestions" hidden role="listbox"></div><div class="form-text sale-stock text-muted" aria-live="polite"></div></div><div class="invalid-feedback sale-name-error">Saisissez une désignation de produit.</div></td>
             <td><label class="sale-field-label" for="saleQuantity${index}">Quantité</label><input id="saleQuantity${index}" type="number" name="produits[${index}][quantite]" class="form-control sale-quantity" min="1" step="1" value="${initial.quantite || 1}" required><div class="invalid-feedback">Quantité supérieure au stock disponible.</div></td>
             <td><label class="sale-field-label" for="salePrice${index}">Prix unitaire HT</label><input id="salePrice${index}" type="number" name="produits[${index}][prix_unitaire]" class="form-control sale-price" min="0" step="0.01" value="${initial.prix_unitaire ?? ''}" required></td>
             <td class="sale-subtotal-cell text-end fw-semibold"><span class="sale-total-label">Total HT</span><strong class="sale-subtotal">0.00 MAD</strong></td><td class="sale-actions text-center"><button type="button" class="btn btn-sm btn-light text-danger remove-sale-line" title="Supprimer la ligne" aria-label="Supprimer la ligne"><i class="bi bi-trash"></i></button></td>`;
@@ -163,12 +163,14 @@
 
         function resetSelection() {
             idInput.value = '';
+            row.querySelector('.sale-detail-id').value = '';
             row.querySelector('.sale-type').value = 'libre';
             row.querySelector('.sale-stock').textContent = 'Produit libre';
             row.querySelector('.sale-quantity').removeAttribute('max');
             row.dataset.stock = '';
         }
         function choose(product) {
+            row.querySelector('.sale-detail-id').value = '';
             input.value = product.nom_produit;
             idInput.value = product.id_produit;
             row.querySelector('.sale-type').value = 'stock';
@@ -234,9 +236,15 @@
         if (initial.id_produit) {
             input.value = initial.nom_produit || '';
             idInput.value = initial.id_produit;
+            row.querySelector('.sale-detail-id').value = initial.id_detail || '';
             row.querySelector('.sale-type').value = 'stock';
             row.querySelector('.sale-stock').textContent = 'Produit du stock';
             row.dataset.stock = '';
+        } else if (initial.type_ligne === 'stock' && initial.id_detail) {
+            input.value = initial.nom_produit || '';
+            row.querySelector('.sale-detail-id').value = initial.id_detail;
+            row.querySelector('.sale-type').value = 'stock';
+            row.querySelector('.sale-stock').textContent = 'Produit supprimé — stock non modifiable';
         } else if (initial.nom_produit_libre) input.value = initial.nom_produit_libre;
         updateLinesState();
     }
