@@ -140,6 +140,37 @@ class FactureManagementTest extends TestCase
         $this->assertStringNotContainsString('Produit libre', $html);
     }
 
+    public function test_invoice_pdf_keeps_table_rows_readable_across_multiple_pages(): void
+    {
+        $lines = [];
+        for ($index = 1; $index <= 55; $index++) {
+            $lines[] = ['type_ligne' => 'libre', 'id_produit' => '', 'nom_produit_libre' => "Article facturé numéro {$index} — désignation longue de test", 'quantite' => 1, 'prix_unitaire' => '18.50'];
+        }
+        $invoice = $this->createInvoice($lines, ['num_facture' => 'FAC-MULTI-001']);
+        $response = $this->get(route('factures.pdf', $invoice))->assertOk()->assertHeader('content-type', 'application/pdf');
+
+        preg_match_all('~/Type\\s*/Page\\b~', $response->getContent(), $pages);
+        $this->assertGreaterThanOrEqual(2, count($pages[0]), 'A long invoice should paginate across at least two A4 pages.');
+    }
+
+    public function test_commercial_invoice_pdf_uses_shared_branding_and_paginates_long_invoices(): void
+    {
+        $lines = [];
+        for ($index = 1; $index <= 55; $index++) {
+            $lines[] = ['type_ligne' => 'libre', 'id_produit' => '', 'nom_produit_libre' => "Ligne commerciale {$index} — fourniture et prestation", 'quantite' => 1, 'prix_unitaire' => '18.50'];
+        }
+        $invoice = $this->createInvoice($lines, ['num_facture' => 'FAC-BRAND-001', 'nom_client' => 'Client PDF', 'ice' => '001234567890123']);
+        $response = $this->get(route('factures.pdf', $invoice))->assertOk()->assertHeader('content-type', 'application/pdf');
+        preg_match_all('~/Type\\s*/Page\\b~', $response->getContent(), $pages);
+        $this->assertGreaterThanOrEqual(2, count($pages[0]));
+        $html = view('PDF.facture-commerciale', ['facture' => $invoice->load('details')])->render();
+        $this->assertStringContainsString('FACTURE', $html);
+        $this->assertStringContainsString('Ste. CHARRAK TECHNOLOGY', $html);
+        $this->assertStringContainsString('table-header-group', $html);
+        $this->assertStringContainsString('ICE : 001234567890123', $html);
+        $this->assertStringNotContainsString('Fournisseur', $html);
+    }
+
     public function test_guest_cannot_access_invoice_module(): void
     {
         auth()->logout();

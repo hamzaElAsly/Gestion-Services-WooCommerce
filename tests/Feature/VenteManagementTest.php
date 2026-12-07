@@ -238,6 +238,22 @@ class VenteManagementTest extends TestCase
         $this->assertStringContainsString('36.00 MAD', $invoiceHtml);
     }
 
+    public function test_sale_pdf_paginates_many_lines_and_repeats_the_table_header(): void
+    {
+        $lines = [];
+        for ($index = 1; $index <= 55; $index++) {
+            $lines[] = ['type_ligne' => 'libre', 'nom_produit_libre' => "Service vendu {$index} — désignation longue pour test de pagination", 'quantite' => 1, 'prix_unitaire' => 18.50];
+        }
+        $sale = $this->createSale($lines, ['taux_tva' => 20]);
+        $response = $this->get(route('vente.imprimer', $sale->id_vente))->assertOk()->assertHeader('content-type', 'application/pdf');
+        preg_match_all('~/Type\\s*/Page\\b~', $response->getContent(), $pages);
+        $this->assertGreaterThanOrEqual(2, count($pages[0]));
+
+        $html = view('PDF.vente', ['vente' => $sale->load('details'), 'entreprise' => config('entreprise')])->render();
+        $this->assertStringContainsString('table-header-group', $html);
+        $this->assertStringContainsString('Service vendu 55', $html);
+    }
+
     public function test_migration_maps_existing_sale_total_to_ht_and_ttc_without_changing_it(): void
     {
         $legacySale = Vente::create(['nom_client' => 'Client historique', 'charges' => 10, 'montant_total' => 123.45]);
