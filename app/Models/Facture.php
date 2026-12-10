@@ -14,7 +14,7 @@ class Facture extends Model
 
     protected $fillable = [
         'num_facture', 'nom_client', 'ice', 'date_facture', 'charges',
-        'montant_ht', 'taux_tva', 'montant_tva', 'montant_ttc', 'montant_total',
+        'montant_ht', 'taux_tva', 'montant_tva', 'montant_ttc', 'montant_total', 'impact_stock',
     ];
 
     protected $casts = [
@@ -25,10 +25,16 @@ class Facture extends Model
         'montant_tva' => 'decimal:2',
         'montant_ttc' => 'decimal:2',
         'montant_total' => 'decimal:2',
+        'impact_stock' => 'boolean',
     ];
 
     public function details()
     {
         return $this->hasMany(DetailFacture::class, 'id_facture', 'id_facture');
+    }
+
+    public function mouvementsStock()
+    {
+        return $this->hasMany(GestionStock::class, 'id_facture', 'id_facture');
     }
 }

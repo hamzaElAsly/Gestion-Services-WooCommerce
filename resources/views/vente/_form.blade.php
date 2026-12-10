@@ -23,6 +23,7 @@
 
         <div class="col-12">
             <div class="card sale-products-card"><div class="card-header d-flex justify-content-between align-items-center gap-3"><span><i class="bi bi-basket me-2 text-primary"></i>Produits vendus</span><button type="button" class="btn btn-sm btn-outline-primary flex-shrink-0" id="addSaleLine"><i class="bi bi-plus-lg me-1"></i>Ajouter une ligne</button></div>
+                <fieldset class="sale-type-filter px-3 pt-3"><legend class="form-label mb-2">Filtrer le catalogue</legend><div class="btn-group flex-wrap" role="group" aria-label="Filtrer par type d'achat"><input class="btn-check" type="radio" name="sale_type_filter" id="saleTypeAll" value="" checked><label class="btn btn-outline-secondary" for="saleTypeAll">Tous</label><input class="btn-check" type="radio" name="sale_type_filter" id="saleTypeNormal" value="normal"><label class="btn btn-outline-secondary" for="saleTypeNormal">Normal</label><input class="btn-check" type="radio" name="sale_type_filter" id="saleTypeFacture" value="facture"><label class="btn btn-outline-primary" for="saleTypeFacture">Facturé</label></div></fieldset>
                 <div class="sale-lines-wrap"><table class="table align-middle mb-0 sale-lines-table"><colgroup><col style="width:45%"><col style="width:12%"><col style="width:17%"><col style="width:15%"><col style="width:11%"></colgroup><thead><tr><th>Produit / Désignation</th><th>Quantité</th><th>Prix unitaire HT</th><th class="text-end">Total HT</th><th class="text-center">Action</th></tr></thead><tbody id="saleLines"></tbody></table></div>
                 <div id="emptySaleLines" class="text-center text-muted py-5"><i class="bi bi-cart3 fs-2 d-block mb-2"></i>Ajoutez un produit du stock ou saisissez une désignation libre.</div>
                 <div id="saleProductsActions" class="sale-products-actions"></div>
@@ -104,6 +105,7 @@
     const mobileActions = document.getElementById('saleProductsActions');
     let nextIndex = 0;
     const cents = value => Math.round((Number.parseFloat(value) || 0) * 100);
+    const purchaseTypeFilter = () => document.querySelector('[name="sale_type_filter"]:checked')?.value || '';
     const money = value => `${(value / 100).toFixed(2)} MAD`;
 
     function addLine(initial = {}) {
@@ -192,7 +194,7 @@
             clearTimeout(timer);
             timer = setTimeout(async () => {
                 try {
-                    const response = await fetch(`${searchUrl}?q=${encodeURIComponent(term)}`, { headers: { 'Accept': 'application/json' } });
+                    const response = await fetch(`${searchUrl}?q=${encodeURIComponent(term)}&type_achat=${encodeURIComponent(purchaseTypeFilter())}`, { headers: { 'Accept': 'application/json' } });
                     if (!response.ok) throw new Error('Recherche indisponible');
                     const result = await response.json();
                     if (current !== requestNumber) return;
@@ -204,7 +206,7 @@
                     result.data.forEach(product => {
                         const button = document.createElement('button'); button.type = 'button'; button.className = 'sale-suggestion'; button.setAttribute('role', 'option');
                         const title = document.createElement('span'); title.textContent = `${product.nom_produit} #${product.id_produit}`;
-                        const details = document.createElement('small'); details.textContent = `${product.fournisseur || 'Aucun fournisseur'}${product.categorie ? ` · ${product.categorie}` : ''} · ${Number(product.prix_vente).toFixed(2)} MAD · Stock : ${product.quantite_stock}`;
+                        const details = document.createElement('small'); details.textContent = `${product.fournisseur || 'Aucun fournisseur'}${product.categorie ? ` · ${product.categorie}` : ''} · ${product.type_achat === 'facture' ? 'Facturé' : 'Normal'} · ${Number(product.prix_vente).toFixed(2)} MAD · Stock : ${product.quantite_stock}`;
                         button.append(title, details); button.addEventListener('click', () => choose(product)); suggestions.append(button);
                     });
                     const free = document.createElement('button'); free.type = 'button'; free.className = 'sale-suggestion border-top text-muted';

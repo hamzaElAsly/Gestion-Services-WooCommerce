@@ -17,6 +17,7 @@
     </div>
     <div class="d-flex gap-2 flex-wrap">
     <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#approvisionnementModal"><i class="bi bi-plus-lg me-1"></i>Nouvel approvisionnement</button>
+    <a href="{{ route('factures.create', ['source' => 'stock']) }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-receipt me-1"></i>Nouvelle facture</a>
     <a href="{{ route('stock.etat') }}" class="btn btn-light btn-sm">
       <i class="bi bi-archive me-1"></i> État du Stock
     </a>
@@ -76,6 +77,14 @@
           </select>
         </div>
         <div class="col-md-2">
+          <label class="form-label">Type d'achat</label>
+          <select name="type_achat" class="form-select form-select-sm">
+            <option value="">Tous les types</option>
+            <option value="normal" @selected(request('type_achat') === 'normal')>Normal</option>
+            <option value="facture" @selected(request('type_achat') === 'facture')>Facturé</option>
+          </select>
+        </div>
+        <div class="col-md-2">
           <label class="form-label">Date début</label>
           <input type="date" name="date_debut" class="form-control form-control-sm"
             value="{{ request('date_debut') }}">
@@ -106,6 +115,7 @@
             <th>#</th>
             <th>Produit</th>
             <th>Fournisseur</th>
+            <th>Type d'achat</th>
             <th>Type</th>
             <th class="text-center">Quantité</th>
             <th class="text-end">Prix achat U.</th>
@@ -132,6 +142,7 @@
                     && !str_starts_with((string) $mvt->description, 'Ajustement manuel du stock');
               @endphp
               <td>{{ $mvt->fournisseur->nom_ste ?? '—' }}</td>
+              <td><span class="badge {{ $mvt->type_achat === 'facture' ? 'bg-primary-subtle text-primary' : ($mvt->type_achat === 'normal' ? 'bg-light text-secondary border' : 'bg-secondary-subtle text-secondary') }}">{{ $mvt->type_achat ? ucfirst($mvt->type_achat) : 'Non renseigné' }}</span></td>
               <td>
                 <span
                   class="badge bg-{{ $mvt->type_badge }}-subtle text-{{ $mvt->type_badge }} d-flex align-items-center gap-1"
@@ -165,7 +176,7 @@
             </tr>
           @empty
             <tr>
-              <td colspan="11" class="text-center text-muted py-5">
+              <td colspan="12" class="text-center text-muted py-5">
                 <i class="bi bi-arrow-left-right"
                   style="font-size:2.5rem;display:block;opacity:.3;margin-bottom:10px;"></i>
                 Aucun mouvement trouvé.
@@ -272,7 +283,25 @@
       .supply-summary-label { display: block; color: #64748b; font-size: .75rem; line-height: 1.35; }
       .supply-summary-value { display: block; margin-top: .25rem; color: #172033; font-size: .95rem; font-weight: 700; overflow-wrap: anywhere; }
       .supply-summary-item.is-total .supply-summary-value { color: #2563eb; }
-      .supply-summary-shell { padding: 1rem; border-color: #e2e8f0 !important; border-radius: 12px; background: #f8fafc; color: inherit; }
+      .supply-summary { grid-template-columns: 1fr; gap: .9rem; padding: 0; border: 0; background: transparent; }
+      .supply-summary-section { min-width: 0; padding: 1rem; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+      .supply-summary-heading { margin: 0 0 .75rem; color: #334155; font-size: .82rem; font-weight: 700; }
+      .supply-quantity-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; }
+      .supply-stock-card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .25rem .75rem; min-width: 0; padding: .75rem; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+      .supply-stock-card .supply-summary-label { grid-column: 1 / -1; display: block; color: #64748b; font-size: .75rem; }
+      .supply-stock-card strong { color: #172033; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+      .supply-stock-card > span:last-child { color: #64748b; font-size: .75rem; text-align: right; }
+      .supply-stock-card-next { border-color: #bfdbfe; background: #eff6ff; }
+      .supply-stock-card-next strong, .supply-stock-card-next > span:last-child { color: #1d4ed8; }
+      .supply-financial-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .65rem; }
+      .supply-financial-card { display: flex; flex-direction: column; justify-content: space-between; gap: .5rem; min-width: 0; padding: .75rem; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+      .supply-financial-card span { color: #64748b; font-size: .75rem; line-height: 1.35; }
+      .supply-financial-card strong { color: #172033; font-size: .9rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+      .supply-margin.is-positive { color: #16a34a; }
+      .supply-margin.is-negative { color: #dc2626; }
+      .supply-type-choice .btn { display: inline-flex; align-items: center; gap: .45rem; min-width: 112px; justify-content: center; }
+      .supply-type-choice input { margin: 0; }
+      .supply-type-choice .btn:has(input:checked) { box-shadow: 0 0 0 3px rgba(37,99,235,.13); }
       .supply-summary-shell > div:first-child { display: grid !important; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .75rem !important; }
       .supply-summary-shell > div:first-child > span { min-width: 0; color: #64748b; font-size: .75rem; line-height: 1.35; }
       .supply-summary-shell > div:first-child b { display: block; margin-top: .25rem; color: #172033; font-size: .95rem; font-weight: 700; overflow-wrap: anywhere; }
@@ -290,7 +319,8 @@
         .supply-modal .modal-header, .supply-modal .modal-body { padding: 1rem; }
         .supply-modal .modal-footer { padding: .75rem 1rem; gap: .5rem; }
         .supply-modal .modal-footer .btn { flex: 1 1 auto; }
-        .supply-summary, .supply-summary-shell > div:first-child { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .85rem; }
+        .supply-summary { grid-template-columns: 1fr; }
+        .supply-quantity-grid, .supply-financial-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
         .supply-summary-item:last-child, .supply-summary-shell > div:first-child > span:last-child { grid-column: 1 / -1; }
         .supply-secondary-modal .modal-body { overflow-y: auto; }
       }
@@ -306,15 +336,41 @@
         <div class="modal-body">
           <div class="mb-3"><label class="form-label">Produit</label><div class="input-group"><input class="form-control" id="supplySearch" placeholder="Rechercher un produit..." autocomplete="off"><button type="button" class="btn btn-outline-primary" id="quickProductOpen" title="Ajouter un produit"><i class="bi bi-plus-lg"></i></button></div><div id="supplySuggestions" class="list-group" role="listbox" aria-label="Résultats de recherche des produits"></div><div class="form-text" id="selectedProductInfo">Choisissez un produit dans les résultats.</div><div class="text-warning small mt-1" id="noMatch" hidden>Ce produit n'existe pas encore chez ce fournisseur. <button type="button" class="btn btn-link btn-sm p-0" id="addProductFromNoMatch">Ajouter un produit</button></div>@error('id_produit')<div class="text-danger small">{{ $message }}</div>@enderror</div>
           <div class="mb-3"><label class="form-label">Fournisseur (facultatif)</label><div class="input-group"><select class="form-select" name="id_fournisseur" id="supplySupplier"><option value="">Choisir un fournisseur (sans filtre)</option><option value="none">Aucun fournisseur</option>@foreach($fournisseurs as $f)<option value="{{ $f->id_fournisseur }}">{{ $f->nom_ste }}</option>@endforeach</select><button class="btn btn-outline-primary" type="button" id="quickSupplierOpen" title="Ajouter un fournisseur"><i class="bi bi-plus-lg"></i></button></div><div class="form-text">Le fournisseur doit correspondre au produit sélectionné.</div>@error('id_fournisseur')<div class="text-danger small">{{ $message }}</div>@enderror</div>
-          <div class="row g-3"><div class="col-md-5"><label class="form-label">Prix d'achat unitaire (MAD)</label><input class="form-control" name="prix_achat_unitaire" id="supplyBuy" type="number" step="0.01" min="0" value="{{ old('prix_achat_unitaire', $produitPreselectionne?->prix_unitaire) }}" required>@error('prix_achat_unitaire')<div class="text-danger small">{{ $message }}</div>@enderror</div><div class="col-md-5"><label class="form-label">Prix de vente unitaire (MAD)</label><input class="form-control" name="prix_vente_unitaire" id="supplySell" type="number" step="0.01" min="0" value="{{ old('prix_vente_unitaire', $produitPreselectionne?->prix_vente) }}" required>@error('prix_vente_unitaire')<div class="text-danger small">{{ $message }}</div>@enderror</div><div class="col-md-2"><label class="form-label">Quantité achetée</label><input class="form-control" name="quantite" id="supplyQty" type="number" min="1" step="1" value="{{ old('quantite', 1) }}" required>@error('quantite')<div class="text-danger small">{{ $message }}</div>@enderror</div></div>
-          <div class="alert alert-light border mt-3 mb-0 supply-summary-shell"><div class="d-flex flex-wrap justify-content-between gap-3"><span>Stock actuel : <b id="currentStock">—</b></span><span>Après : <b id="newStock">—</b></span><span>Coût : <b id="buyTotal">0,00 MAD</b></span><span>Vente potentielle : <b id="sellTotal">0,00 MAD</b></span><span>Marge estimée : <b id="marginTotal">0,00 MAD</b></span></div><div class="small text-muted mt-2">Estimation pour les unités approvisionnées uniquement.</div><div class="small text-warning" id="priceWarning" hidden>Le prix de vente est inférieur au prix d'achat.</div></div>
+          <fieldset class="mb-4">
+            <legend class="form-label">Type d'achat <span class="text-danger">*</span></legend>
+            <div class="d-flex flex-wrap gap-2 supply-type-choice">
+              <label class="btn btn-outline-secondary"><input type="radio" name="type_achat" value="normal" @checked(old('type_achat', $produitPreselectionne?->type_achat ?: 'normal') === 'normal') required> Normal</label>
+              <label class="btn btn-outline-primary"><input type="radio" name="type_achat" value="facture" @checked(old('type_achat', $produitPreselectionne?->type_achat) === 'facture') required> Facturé</label>
+            </div>
+            @error('type_achat')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+          </fieldset>          <div class="row g-3"><div class="col-md-5"><label class="form-label">Prix d'achat unitaire (MAD)</label><input class="form-control" name="prix_achat_unitaire" id="supplyBuy" type="number" step="0.01" min="0" value="{{ old('prix_achat_unitaire', $produitPreselectionne?->prix_unitaire) }}" required>@error('prix_achat_unitaire')<div class="text-danger small">{{ $message }}</div>@enderror</div><div class="col-md-5"><label class="form-label">Prix de vente unitaire (MAD)</label><input class="form-control" name="prix_vente_unitaire" id="supplySell" type="number" step="0.01" min="0" value="{{ old('prix_vente_unitaire', $produitPreselectionne?->prix_vente) }}" required>@error('prix_vente_unitaire')<div class="text-danger small">{{ $message }}</div>@enderror</div><div class="col-md-2"><label class="form-label">Quantité achetée</label><input class="form-control" name="quantite" id="supplyQty" type="number" min="1" step="1" value="{{ old('quantite', 1) }}" required>@error('quantite')<div class="text-danger small">{{ $message }}</div>@enderror</div></div>
+          <section class="supply-summary mt-4" aria-label="Récapitulatif de l’approvisionnement">
+            <div class="supply-summary-section">
+              <h6 class="supply-summary-heading">Quantités</h6>
+              <div class="supply-quantity-grid">
+                <div class="supply-stock-card"><span class="supply-summary-label">Stock actuel</span><strong id="currentStock">—</strong><span>unités disponibles</span></div>
+                <div class="supply-stock-card supply-stock-card-next"><span class="supply-summary-label">Stock après approvisionnement</span><strong id="newStock">—</strong><span id="stockIncrease">En attente de sélection</span></div>
+              </div>
+            </div>
+            <div class="supply-summary-section">
+              <h6 class="supply-summary-heading">Informations financières</h6>
+              <div class="supply-financial-grid">
+                <div class="supply-financial-card"><span>Coût total d’achat</span><strong id="buyTotal">0,00 MAD</strong></div>
+                <div class="supply-financial-card"><span>Valeur de vente potentielle</span><strong id="sellTotal">0,00 MAD</strong></div>
+                <div class="supply-financial-card"><span>Marge brute potentielle</span><strong id="marginTotal" class="supply-margin">0,00 MAD</strong></div>
+                <div class="supply-financial-card"><span>Marge sur coût d’achat</span><strong id="marginPercent">—</strong></div>
+              </div>
+            </div>
+            <div class="small text-muted">Estimation pour les unités approvisionnées uniquement.</div>
+            <div class="small text-warning" id="priceWarning" role="status" hidden>Le prix de vente est inférieur au prix d’achat.</div>
+          </section>
         </div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button><button type="submit" class="btn btn-primary" id="supplySubmit" disabled>Enregistrer l'approvisionnement</button></div>
       </form>
     </div></div>
   </div>
 
   <div class="modal fade supply-secondary-modal" id="quickProductModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><form id="quickProductForm">@csrf
-    <div class="modal-header"><h5 class="modal-title">Ajouter un produit</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-3"><label class="form-label">Désignation</label><input class="form-control" name="nom_produit" required maxlength="150"></div><div class="row g-3"><div class="col-md-6"><label class="form-label">Catégorie</label><select class="form-select" name="id_categorie"><option value="">Sans catégorie</option>@foreach(\App\Models\Categorie::orderBy('nom_categorie')->get() as $c)<option value="{{ $c->id_categorie }}">{{ $c->nom_categorie }}</option>@endforeach</select></div><div class="col-md-6"><label class="form-label">Fournisseur</label><select class="form-select" name="id_fournisseur" id="quickProductSupplier"><option value="">Aucun fournisseur</option>@foreach($fournisseurs as $f)<option value="{{ $f->id_fournisseur }}">{{ $f->nom_ste }}</option>@endforeach</select></div><div class="col-md-6"><label class="form-label">Prix d'achat</label><input class="form-control" name="prix_unitaire" type="number" min="0" step="0.01" required></div><div class="col-md-6"><label class="form-label">Prix de vente</label><input class="form-control" name="prix_vente" type="number" min="0" step="0.01" required></div><div class="col-12"><label class="form-label">Description</label><textarea class="form-control" name="description" rows="2"></textarea></div></div><div class="form-text mt-2">Le produit sera créé avec un stock nul. La quantité sera ajoutée après confirmation de l'approvisionnement.</div><div class="text-danger small" id="quickProductError"></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button><button type="submit" class="btn btn-primary">Créer le produit</button></div>
+    <div class="modal-header"><h5 class="modal-title">Ajouter un produit</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-3"><label class="form-label">Désignation</label><input class="form-control" name="nom_produit" required maxlength="150"></div><div class="row g-3"><div class="col-md-6"><label class="form-label">Catégorie</label><select class="form-select" name="id_categorie"><option value="">Sans catégorie</option>@foreach(\App\Models\Categorie::orderBy('nom_categorie')->get() as $c)<option value="{{ $c->id_categorie }}">{{ $c->nom_categorie }}</option>@endforeach</select></div><div class="col-md-6"><label class="form-label">Fournisseur</label><select class="form-select" name="id_fournisseur" id="quickProductSupplier"><option value="">Aucun fournisseur</option>@foreach($fournisseurs as $f)<option value="{{ $f->id_fournisseur }}">{{ $f->nom_ste }}</option>@endforeach</select></div><div class="col-12"><fieldset><legend class="form-label">Type d'achat</legend><div class="d-flex gap-2 supply-type-choice"><label class="btn btn-outline-secondary"><input type="radio" name="type_achat" value="normal" required> Normal</label><label class="btn btn-outline-primary"><input type="radio" name="type_achat" value="facture" required> Facturé</label></div></fieldset></div><div class="col-md-6"><label class="form-label">Prix d'achat</label><input class="form-control" name="prix_unitaire" type="number" min="0" step="0.01" required></div><div class="col-md-6"><label class="form-label">Prix de vente</label><input class="form-control" name="prix_vente" type="number" min="0" step="0.01" required></div><div class="col-12"><label class="form-label">Description</label><textarea class="form-control" name="description" rows="2"></textarea></div></div><div class="form-text mt-2">Le produit sera créé avec un stock nul. La quantité sera ajoutée après confirmation de l'approvisionnement.</div><div class="text-danger small" id="quickProductError"></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button><button type="submit" class="btn btn-primary">Créer le produit</button></div>
   </form></div></div></div>
 
   <div class="modal fade supply-secondary-modal" id="quickSupplierModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form id="quickSupplierForm">@csrf<div class="modal-header"><h5 class="modal-title">Ajouter un fournisseur</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><label class="form-label">Nom de la société</label><input class="form-control mb-3" name="nom_ste" required maxlength="255"><label class="form-label">Téléphone</label><input class="form-control" name="telephone" maxlength="20"><div class="text-danger small mt-2" id="quickSupplierError"></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button><button type="submit" class="btn btn-primary">Enregistrer</button></div></form></div></div></div>
@@ -325,6 +381,7 @@
     const form = $('supplyForm'), modalEl = $('approvisionnementModal'), search = $('supplySearch');
     const suggestions = $('supplySuggestions'), supplier = $('supplySupplier');
     let chosen = null, sourceProduct = null, timer = null, pendingModal = null, pendingProduct = null, selecting = false, refreshSearchOnReturn = false;
+    const purchaseType = () => modalEl.querySelector('[name="type_achat"]:checked')?.value || 'normal';
     document.body.appendChild(suggestions);
 
     function hideSuggestions() { suggestions.style.display = 'none'; suggestions.replaceChildren(); }
@@ -346,6 +403,8 @@
       search.value = p.nom_produit + ' (#' + p.id_produit + ')';
       const category = typeof p.categorie === 'object' ? p.categorie?.nom_categorie : p.categorie;
       const vendor = typeof p.fournisseur === 'object' ? p.fournisseur?.nom_ste : p.fournisseur;
+      const typeRadio = modalEl.querySelector('[name="type_achat"][value="' + (p.type_achat || 'normal') + '"]');
+      if (typeRadio) typeRadio.checked = true;
       $('selectedProductInfo').textContent = '#' + p.id_produit + ' · ' + (category || 'Sans catégorie') + ' · ' + (vendor || 'Aucun fournisseur') + ' · Stock : ' + p.quantite_stock;
       $('currentStock').dataset.value = p.quantite_stock; $('currentStock').textContent = p.quantite_stock;
       selecting = true; supplier.value = p.id_fournisseur || 'none'; selecting = false;
@@ -357,14 +416,21 @@
       const q = Number($('supplyQty').value || 0), buy = Number($('supplyBuy').value || 0);
       const sell = Number($('supplySell').value || 0), stock = Number($('currentStock').dataset.value || 0);
       $('newStock').textContent = chosen ? stock + q : '—';
+      $('stockIncrease').textContent = chosen ? '+' + q + (q === 1 ? ' unité ajoutée' : ' unités ajoutées') : 'En attente de sélection';
       $('buyTotal').textContent = (buy * q).toFixed(2) + ' MAD';
       $('sellTotal').textContent = (sell * q).toFixed(2) + ' MAD';
-      $('marginTotal').textContent = ((sell - buy) * q).toFixed(2) + ' MAD'; $('priceWarning').hidden = !(sell < buy);
+      const margin = (sell - buy) * q;
+      $('marginTotal').textContent = margin.toFixed(2) + ' MAD';
+      $('marginTotal').classList.toggle('is-positive', margin > 0);
+      $('marginTotal').classList.toggle('is-negative', margin < 0);
+      $('marginPercent').textContent = buy === 0 ? '—' : (((sell - buy) / buy) * 100).toFixed(2).replace('.', ',') + ' %';
+      $('priceWarning').hidden = !(sell < buy);
     }
     async function find() {
       const q = search.value.trim().replace(/\s*\(#\d+\)$/, '');
       if (!q) { hideSuggestions(); $('noMatch').hidden = true; return; }
       const params = new URLSearchParams({ q }); if (supplier.value) params.set('fournisseur_id', supplier.value);
+      params.set('type_achat', purchaseType());
       try {
         const response = await fetch('{{ route('api.stock.produits') }}?' + params, { headers: { Accept: 'application/json' } });
         const result = await response.json(); suggestions.replaceChildren();
@@ -376,7 +442,7 @@
           option.append(title, details); option.addEventListener('click', () => choose(p)); suggestions.append(option);
         });
         if (result.data.length) placeSuggestions(); else hideSuggestions();
-        $('noMatch').hidden = !(supplier.value && result.data.length === 0);
+        $('noMatch').hidden = !(result.data.length === 0 && (Boolean(supplier.value) || Boolean(sourceProduct)));
       } catch (error) { hideSuggestions(); }
     }
     search.addEventListener('input', () => {
@@ -389,6 +455,13 @@
       if (chosen) { sourceProduct = chosen; search.value = chosen.nom_produit; chosen = null; $('supplyProductId').value = ''; $('supplySubmit').disabled = true; find(); }
       else if (search.value.trim()) find();
     });
+    modalEl.querySelectorAll('[name="type_achat"]').forEach(radio => radio.addEventListener('change', () => {
+      if (chosen && chosen.type_achat !== radio.value) {
+        sourceProduct = chosen; chosen = null; $('supplyProductId').value = ''; $('supplySubmit').disabled = true;
+        search.value = sourceProduct.nom_produit;
+      }
+      if (search.value.trim()) find(); else calc();
+    }));
     ['supplyBuy', 'supplySell', 'supplyQty'].forEach(id => $(id).addEventListener('input', calc));
     const stockModal = bootstrap.Modal.getOrCreateInstance(modalEl);
     function openQuick(id) { pendingModal = id; hideSuggestions(); stockModal.hide(); }
@@ -408,6 +481,7 @@
       f.nom_produit.value = sourceProduct?.nom_produit || chosen?.nom_produit || search.value.trim().replace(/\s*\(#\d+\)$/, '');
       f.id_categorie.value = sourceProduct?.id_categorie || ''; f.id_fournisseur.value = supplier.value === 'none' ? '' : supplier.value;
       f.prix_unitaire.value = $('supplyBuy').value; f.prix_vente.value = $('supplySell').value; f.description.value = sourceProduct?.description || '';
+      const typeRadio = f.querySelector('[name="type_achat"][value="' + purchaseType() + '"]'); if (typeRadio) typeRadio.checked = true;
       openQuick('quickProductModal');
     });
     $('addProductFromNoMatch').addEventListener('click', () => $('quickProductOpen').click());

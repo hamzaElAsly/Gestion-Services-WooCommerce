@@ -43,6 +43,7 @@ class StockApprovisionnementTest extends TestCase
         $this->assertSame('25.00', $movement->prix_achat_unitaire);
         $this->assertSame('35.00', $movement->prix_vente_unitaire);
         $this->assertSame($supplierA->id_fournisseur, $movement->id_fournisseur);
+        $this->assertSame('normal', $movement->type_achat);
         $this->assertSame('17.00', $ancien->fresh()->prix_achat_unitaire);
         $this->assertSame('26.00', $ancien->fresh()->prix_vente_unitaire);
     }
@@ -64,7 +65,7 @@ class StockApprovisionnementTest extends TestCase
     {
         $response = $this->postJson(route('stock.produits.quick-store'), [
             'nom_produit' => 'Produit sans fournisseur', 'prix_unitaire' => 5,
-            'prix_vente' => 8, 'id_fournisseur' => '',
+            'prix_vente' => 8, 'id_fournisseur' => '', 'type_achat' => 'normal',
         ])->assertCreated()->assertJsonPath('quantite_stock', 0);
         $product = Produit::findOrFail($response->json('id_produit'));
         $this->assertDatabaseCount('gestion_stocks', 0);
@@ -80,6 +81,7 @@ class StockApprovisionnementTest extends TestCase
         $token = (string) \Illuminate\Support\Str::uuid();
         $payload = [
             'id_produit' => $product->id_produit, 'id_fournisseur' => $supplier->id_fournisseur,
+            'type_achat' => 'normal',
             'quantite' => 4, 'prix_achat_unitaire' => 2, 'prix_vente_unitaire' => 4,
             'cle_soumission' => $token,
         ];
@@ -115,6 +117,27 @@ class StockApprovisionnementTest extends TestCase
         $this->assertNotSame($assigned->id_produit, $unassigned->id_produit);
     }
 
+    public function test_same_supplier_can_keep_separate_normal_and_billed_product_stocks(): void
+    {
+        $supplier = Fournisseur::create(['nom_ste' => 'Fournisseur commun']);
+        $normal = $this->product($supplier, 4, 10, 15);
+        $billed = Produit::create([
+            'nom_produit' => $normal->nom_produit, 'id_fournisseur' => $supplier->id_fournisseur,
+            'type_achat' => 'facture', 'prix_unitaire' => 12, 'prix_vente' => 18,
+            'quantite_stock' => 7, 'seuil_alerte' => 2,
+        ]);
+
+        $this->supply($normal, $supplier, 2, 11, 16)->assertRedirect(route('stock.index'));
+        $this->supply($billed, $supplier, 3, 13, 19)->assertRedirect(route('stock.index'));
+
+        $this->assertSame(6, $normal->fresh()->quantite_stock);
+        $this->assertSame(10, $billed->fresh()->quantite_stock);
+        $this->assertSame('normal', GestionStock::where('id_produit', $normal->id_produit)->latest('id_stock')->value('type_achat'));
+        $this->assertSame('facture', GestionStock::where('id_produit', $billed->id_produit)->latest('id_stock')->value('type_achat'));
+        $this->getJson(route('api.stock.produits', ['q' => 'Disjoncteur', 'type_achat' => 'facture']))
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id_produit', $billed->id_produit);
+    }
+
     public function test_stock_page_exposes_supplier_filter_historical_prices_and_supply_dialog(): void
     {
         $supplier = Fournisseur::create(['nom_ste' => 'Fournisseur stock']);
@@ -135,6 +158,7 @@ class StockApprovisionnementTest extends TestCase
             'quantite' => $quantity,
             'prix_achat_unitaire' => $buy,
             'prix_vente_unitaire' => $sell,
+            'type_achat' => $product->type_achat ?: 'normal',
             'cle_soumission' => (string) \Illuminate\Support\Str::uuid(),
         ]);
     }

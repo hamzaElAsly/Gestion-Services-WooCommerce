@@ -28,7 +28,7 @@
   <div class="card mb-4">
     <div class="card-body py-3">
       <form method="GET" class="row g-2 align-items-end">
-        <div class="col-md-4">
+        <div class="col-md-3">
           <div class="search-box">
             <i class="bi bi-search"></i>
             <input type="text" name="search" class="form-control form-control-sm"
@@ -43,13 +43,20 @@
             <option value="rupture" {{ request('stock') == 'rupture' ? 'selected' : '' }}>❌ Rupture</option>
           </select>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-2">
           <select name="id_fournisseur" class="form-select form-select-sm" aria-label="Filtrer par fournisseur">
             <option value="">Tous les fournisseurs</option>
             <option value="none" @selected(request('id_fournisseur') === 'none')>Sans fournisseur</option>
             @foreach($fournisseurs as $fournisseur)
               <option value="{{ $fournisseur->id_fournisseur }}" @selected(request('id_fournisseur') == $fournisseur->id_fournisseur)>{{ $fournisseur->nom_ste }}</option>
             @endforeach
+          </select>
+        </div>
+        <div class="col-md-2">
+          <select name="type_achat" class="form-select form-select-sm" aria-label="Filtrer par type d'achat">
+            <option value="">Tous les types d'achat</option>
+            <option value="normal" @selected(request('type_achat') === 'normal')>Normal</option>
+            <option value="facture" @selected(request('type_achat') === 'facture')>Facturé</option>
           </select>
         </div>
         <div class="col-md-3">
@@ -71,6 +78,7 @@
             <th colspan="2">Produit</th>
             <th>Catégorie</th>
             <th>Fournisseur</th>
+            <th>Type d'achat</th>
             <th class="text-end">Prix Unitaire</th>
             <th class="text-end">Prix de Vente</th>
             <th class="text-center">Stock Actuel</th>
@@ -92,6 +100,7 @@
               </td>
               <td><span class="badge bg-light text-dark border">{{ $produit->categorie->nom_categorie ?? '—' }}</span></td>
               <td>{{ $produit->fournisseur->nom_ste ?? 'Non renseigné' }}</td>
+              <td><span class="badge {{ $produit->type_achat === 'facture' ? 'bg-primary-subtle text-primary' : 'bg-light text-secondary border' }}">{{ $produit->type_achat === 'facture' ? 'Facturé' : 'Normal' }}</span></td>
               <td class="text-end money">{{ number_format($produit->prix_unitaire, 1) }} MAD</td>
               <td class="text-end money">{{ number_format($produit->prix_vente, 1) }} MAD</td>
               <td class="text-center">
@@ -134,7 +143,7 @@
 
           @empty
             <tr>
-              <td colspan="11" class="text-center py-5 text-muted">
+              <td colspan="12" class="text-center py-5 text-muted">
                 <i class="bi bi-box-seam" style="font-size:2.5rem;display:block;opacity:.3;margin-bottom:10px;"></i>
                 Aucun produit trouvé.
               </td>

@@ -13,7 +13,7 @@ class DetailFacture extends Model
 
     protected $fillable = [
         'id_facture', 'id_produit', 'nom_produit', 'nom_produit_libre',
-        'type_ligne', 'quantite', 'prix_vente', 'prix_total',
+        'type_ligne', 'type_achat', 'quantite', 'prix_vente', 'prix_total',
     ];
 
     protected $casts = [

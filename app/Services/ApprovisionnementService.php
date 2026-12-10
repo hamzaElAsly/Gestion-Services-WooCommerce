@@ -21,6 +21,13 @@ class ApprovisionnementService
                 ]);
             }
 
+            $typeAchat = $data['type_achat'] ?? $produit->type_achat ?? 'normal';
+            if ($produit->type_achat !== $typeAchat) {
+                throw ValidationException::withMessages([
+                    'type_achat' => 'Le type d’achat ne correspond pas au produit sélectionné. Choisissez ou créez un enregistrement produit distinct.',
+                ]);
+            }
+
             $quantite = (int) $data['quantite'];
             if ($produit->quantite_stock > 2147483647 - $quantite) {
                 throw ValidationException::withMessages([
@@ -38,6 +45,7 @@ class ApprovisionnementService
                 'nom_produit' => $produit->nom_produit,
                 'nom_fournisseur' => $produit->fournisseur?->nom_ste,
                 'id_fournisseur' => $idFournisseur,
+                'type_achat' => $typeAchat,
                 'type_mouvement' => 'ENTREE',
                 'quantite' => $quantite,
                 'prix_achat_unitaire' => $data['prix_achat_unitaire'],

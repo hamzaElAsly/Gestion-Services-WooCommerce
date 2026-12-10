@@ -24,9 +24,9 @@ class FactureManagementTest extends TestCase
         $this->actingAs($this->user);
     }
 
-    public function test_facture_independante_supporte_client_facultatif_produits_catalogue_et_libres_sans_toucher_au_stock(): void
+    public function test_facture_supporte_client_facultatif_produits_catalogue_et_libres_et_decremente_uniquement_le_catalogue(): void
     {
-        $product = $this->product(0, 'Disjoncteur C10');
+        $product = $this->product(5, 'Disjoncteur C10');
         $this->post(route('factures.store'), [
             'num_facture' => ' FAC-2026-001 ', 'date_facture' => '2026-12-06', 'ice' => '003778507000061',
             'charges' => '2.00', 'taux_tva' => '20.00', 'produits' => [
@@ -46,13 +46,16 @@ class FactureManagementTest extends TestCase
         $this->assertSame(2, $invoice->details->count());
         $this->assertSame($product->id_produit, $invoice->details[0]->id_produit);
         $this->assertSame('stock', $invoice->details[0]->type_ligne);
+        $this->assertSame('normal', $invoice->details[0]->type_achat);
         $this->assertNull($invoice->details[0]->nom_produit_libre);
         $this->assertNull($invoice->details[1]->id_produit);
         $this->assertSame('Pose', $invoice->details[1]->nom_produit_libre);
-        $this->assertSame(0, $product->fresh()->quantite_stock);
+        $this->assertTrue($invoice->impact_stock);
+        $this->assertSame(2, $product->fresh()->quantite_stock);
         $this->assertSame('5.00', $product->fresh()->prix_unitaire);
         $this->assertSame('10.00', $product->fresh()->prix_vente);
-        $this->assertSame(0, GestionStock::count());
+        $this->assertSame(1, GestionStock::count());
+        $this->assertSame($invoice->id_facture, GestionStock::firstOrFail()->id_facture);
         $this->assertSame(0, Vente::count());
     }
 
@@ -68,10 +71,12 @@ class FactureManagementTest extends TestCase
             ->assertSessionHasErrors('num_facture');
     }
 
-    public function test_invoice_accepts_zero_stock_and_quantity_above_available_stock(): void
+    public function test_invoice_rejects_quantity_above_available_stock_and_rolls_back(): void
     {
         $product = $this->product(0);
-        $this->createInvoice([['type_ligne' => 'stock', 'id_produit' => $product->id_produit, 'nom_produit_libre' => $product->nom_produit, 'quantite' => 500, 'prix_unitaire' => '3.25']]);
+        $this->post(route('factures.store'), $this->payload([['type_ligne' => 'stock', 'id_produit' => $product->id_produit, 'nom_produit_libre' => $product->nom_produit, 'quantite' => 1, 'prix_unitaire' => '3.25']]))
+            ->assertRedirect()->assertSessionHas('error');
+        $this->assertDatabaseCount('factures', 0);
         $this->assertSame(0, $product->fresh()->quantite_stock);
         $this->assertSame(0, GestionStock::count());
     }
@@ -86,7 +91,7 @@ class FactureManagementTest extends TestCase
         $this->assertSame(2, $product->fresh()->quantite_stock);
     }
 
-    public function test_update_preserves_product_snapshot_and_never_changes_stock(): void
+    public function test_update_preserves_product_snapshot_and_does_not_change_catalogue_prices_or_unchanged_stock(): void
     {
         $product = $this->product(4, 'Désignation historique');
         $invoice = $this->createInvoice([['type_ligne' => 'stock', 'id_produit' => $product->id_produit, 'nom_produit_libre' => 'Désignation historique', 'quantite' => 2, 'prix_unitaire' => '15.00']]);
@@ -101,8 +106,8 @@ class FactureManagementTest extends TestCase
         $fresh = $invoice->fresh('details');
         $this->assertSame('Désignation historique', $fresh->details->first()->nom_produit);
         $this->assertSame('15.00', $fresh->details->first()->prix_vente);
-        $this->assertSame(4, $product->fresh()->quantite_stock);
-        $this->assertSame(0, GestionStock::count());
+        $this->assertSame(2, $product->fresh()->quantite_stock);
+        $this->assertSame(1, GestionStock::count());
     }
 
     public function test_invoice_list_filters_by_number_client_ice_and_dates_and_paginates(): void
@@ -119,14 +124,15 @@ class FactureManagementTest extends TestCase
             ->assertSessionHasErrors('date_fin');
     }
 
-    public function test_soft_deleting_invoice_keeps_its_number_reserved_and_does_not_touch_stock(): void
+    public function test_soft_deleting_invoice_keeps_its_number_reserved_and_restores_exact_stock_once(): void
     {
         $product = $this->product(8);
         $invoice = $this->createInvoice([['type_ligne' => 'stock', 'id_produit' => $product->id_produit, 'nom_produit_libre' => $product->nom_produit, 'quantite' => 4, 'prix_unitaire' => '8.00']]);
         $this->delete(route('factures.destroy', $invoice))->assertRedirect(route('factures.index'));
         $this->assertSoftDeleted('factures', ['id_facture' => $invoice->id_facture]);
         $this->assertSame(8, $product->fresh()->quantite_stock);
-        $this->assertSame(0, GestionStock::count());
+        $this->assertSame(2, GestionStock::count());
+        $this->assertSame(1, GestionStock::where('type_mouvement', 'ENTREE')->count());
     }
 
     public function test_invoice_pdf_is_a4_pdf_and_contains_invoice_snapshots(): void
@@ -190,7 +196,40 @@ class FactureManagementTest extends TestCase
             ->assertSee('const searchUrl =', false)
             ->assertSee('invoice-suggestions')
             ->assertSee('value="'.now()->format('Y-m-d').'"', false)
-            ->assertDontSee('quantite_stock" max=', false);
+            ->assertSee('invoice_type_filter', false)
+            ->assertSee('stock sera automatiquement mis', false);
+    }
+
+    public function test_invoice_edit_reconciles_only_stock_difference_and_old_invoice_stays_stock_independent(): void
+    {
+        $product = $this->product(10);
+        $invoice = $this->createInvoice([['type_ligne' => 'stock', 'id_produit' => $product->id_produit, 'nom_produit_libre' => $product->nom_produit, 'quantite' => 3, 'prix_unitaire' => '10.00']]);
+        $this->assertSame(7, $product->fresh()->quantite_stock);
+        $detail = $invoice->details()->firstOrFail();
+        $this->put(route('factures.update', $invoice), $this->payload([[
+            'id_detail' => $detail->id_detail, 'type_ligne' => 'stock', 'id_produit' => $product->id_produit,
+            'nom_produit_libre' => $product->nom_produit, 'quantite' => 5, 'prix_unitaire' => '10.00',
+        ]], ['num_facture' => $invoice->num_facture]))->assertRedirect(route('factures.show', $invoice));
+        $this->assertSame(5, $product->fresh()->quantite_stock);
+        $this->assertSame(5, GestionStock::where('id_facture', $invoice->id_facture)->where('type_mouvement', 'SORTIE')->sum('quantite'));
+
+        $legacy = Facture::create([
+            'num_facture' => 'LEGACY-001', 'date_facture' => '2026-01-01', 'impact_stock' => false,
+            'montant_ht' => 10, 'montant_tva' => 0, 'montant_ttc' => 10, 'montant_total' => 10,
+        ]);
+        DetailFacture::create([
+            'id_facture' => $legacy->id_facture, 'id_produit' => $product->id_produit,
+            'nom_produit' => $product->nom_produit, 'type_ligne' => 'stock', 'type_achat' => 'normal',
+            'quantite' => 2, 'prix_vente' => 5, 'prix_total' => 10,
+        ]);
+        $this->put(route('factures.update', $legacy), $this->payload([[
+            'id_detail' => $legacy->details()->first()->id_detail, 'type_ligne' => 'stock', 'id_produit' => $product->id_produit,
+            'nom_produit_libre' => $product->nom_produit, 'quantite' => 2, 'prix_unitaire' => '5.00',
+        ]], ['num_facture' => 'LEGACY-001']))->assertRedirect(route('factures.show', $legacy));
+        $this->assertFalse($legacy->fresh()->impact_stock);
+        $this->assertSame(5, $product->fresh()->quantite_stock);
+        $this->delete(route('factures.destroy', $legacy))->assertRedirect(route('factures.index'));
+        $this->assertSame(5, $product->fresh()->quantite_stock);
     }
 
     private function product(int $stock = 5, string $name = 'Produit test'): Produit

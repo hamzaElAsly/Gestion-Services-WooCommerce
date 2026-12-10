@@ -16,6 +16,7 @@ class Produit extends Model
         'nom_produit',
         'id_categorie',
         'id_fournisseur',
+        'type_achat',
         'prix_unitaire',
         'prix_vente',
         'quantite_stock',
@@ -38,6 +39,11 @@ class Produit extends Model
     public function fournisseur()
     {
         return $this->belongsTo(Fournisseur::class, 'id_fournisseur', 'id_fournisseur');
+    }
+
+    public function detailsFactures()
+    {
+        return $this->hasMany(DetailFacture::class, 'id_produit', 'id_produit');
     }
 
     public function detailHistoriques()
@@ -89,6 +95,7 @@ class Produit extends Model
             'id_produit' => $this->id_produit,
             'nom_produit' => $this->nom_produit,
             'nom_fournisseur' => $this->fournisseur?->nom_ste,
+            'type_achat' => $this->type_achat,
             'type_mouvement' => 'SORTIE',
             'quantite' => $quantite,
             'description' => $description ?: "Utilisation lors d'un service",
@@ -111,6 +118,7 @@ class Produit extends Model
             'id_produit' => $this->id_produit,
             'nom_produit' => $this->nom_produit,
             'nom_fournisseur' => $this->fournisseur?->nom_ste,
+            'type_achat' => $this->type_achat,
             'type_mouvement' => 'ENTREE',
             'quantite' => $quantite,
             'description' => $description ?: 'Entrée de stock',

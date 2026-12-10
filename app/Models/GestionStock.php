@@ -24,6 +24,8 @@ class GestionStock extends Model
         'id_fournisseur',
         'prix_achat_unitaire',
         'prix_vente_unitaire',
+        'type_achat',
+        'id_facture',
     ];
 
     protected $casts = [
@@ -45,6 +47,11 @@ class GestionStock extends Model
     public function vente()
     {
         return $this->belongsTo(Vente::class, 'id_vente', 'id_vente');
+    }
+
+    public function facture()
+    {
+        return $this->belongsTo(Facture::class, 'id_facture', 'id_facture');
     }
 
     public function fournisseur()

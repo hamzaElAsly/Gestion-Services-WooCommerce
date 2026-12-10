@@ -11,7 +11,7 @@
     <div class="pdf-info-grid"><div class="pdf-info-cell pdf-info-cell-full">
         <div class="pdf-info-label">Facturé à</div>
         @if($facture->nom_client)<div class="pdf-info-value">{{ $facture->nom_client }}</div>@endif
-        @if($facture->ice)<div class="pdf-info-detail">ICE{{ $facture->ice }}</div>@endif
+        @if($facture->ice)<div class="pdf-info-detail">ICE : {{ $facture->ice }}</div>@endif
     </div></div>
 @endif
 

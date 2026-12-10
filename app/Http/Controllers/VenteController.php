@@ -124,22 +124,24 @@ class VenteController extends Controller
 
     public function searchProducts(Request $request)
     {
+        $filters = $request->validate(['type_achat' => ['nullable', Rule::in(['normal', 'facture'])]]);
         $term = trim((string) $request->query('q', ''));
         if (mb_strlen($term) < 1) return response()->json(['data' => []]);
 
         $products = Produit::query()->with(['fournisseur', 'categorie'])
+            ->when(! empty($filters['type_achat']), fn ($query) => $query->where('type_achat', $filters['type_achat']))
             ->where(function ($query) use ($term) {
                 $query->whereRaw('LOWER(nom_produit) LIKE ?', ['%' . mb_strtolower($term) . '%'])
                     ->orWhereHas('categorie', fn ($categorie) => $categorie->whereRaw('LOWER(nom_categorie) LIKE ?', ['%' . mb_strtolower($term) . '%']));
                 if (ctype_digit($term)) $query->orWhere('id_produit', (int) $term);
             })
             ->orderBy('nom_produit')->orderBy('id_produit')->limit(25)
-            ->get(['id_produit', 'nom_produit', 'prix_vente', 'quantite_stock', 'id_fournisseur', 'id_categorie']);
+            ->get(['id_produit', 'nom_produit', 'prix_vente', 'quantite_stock', 'id_fournisseur', 'id_categorie', 'type_achat']);
 
         return response()->json(['data' => $products->map(fn (Produit $produit) => [
             'id_produit' => $produit->id_produit, 'nom_produit' => $produit->nom_produit,
             'reference' => null, 'fournisseur' => $produit->fournisseur?->nom_ste,
-            'categorie' => $produit->categorie?->nom_categorie, 'prix_vente' => $produit->prix_vente,
+            'categorie' => $produit->categorie?->nom_categorie, 'type_achat' => $produit->type_achat, 'prix_vente' => $produit->prix_vente,
             'quantite_stock' => $produit->quantite_stock,
         ])]);
     }

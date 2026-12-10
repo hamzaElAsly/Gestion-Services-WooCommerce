@@ -18,7 +18,11 @@ class ProduitController extends Controller
 {
     public function index(Request $request)
     {
+        $request->validate(['type_achat' => ['nullable', Rule::in(['normal', 'facture'])]]);
         $query = Produit::with(['categorie', 'fournisseur']);
+        if ($request->filled('type_achat')) {
+            $query->where('type_achat', $request->input('type_achat'));
+        }
         if ($request->filled('search')) {
             $query->where('nom_produit', 'LIKE', "%{$request->search}%");
         }
@@ -52,10 +56,12 @@ class ProduitController extends Controller
 
     public function store(Request $request)
     {
+        $request->merge(['type_achat' => $request->input('type_achat', 'normal')]);
         $validated = $request->validate([
             'nom_produit' => 'required|string|max:150',
             'id_categorie' => ['nullable', Rule::exists('categories', 'id_categorie')->whereNull('deleted_at')],
             'id_fournisseur' => ['nullable', 'integer', Rule::exists('fournisseurs', 'id_fournisseur')],
+            'type_achat' => ['required', Rule::in(['normal', 'facture'])],
             'prix_unitaire' => 'required|numeric|min:0',
             'prix_vente' => 'required|numeric|min:0|gte:prix_unitaire',
             'quantite_stock' => 'required|integer|min:0',
@@ -82,6 +88,7 @@ class ProduitController extends Controller
                 'quantite' => $validated['quantite_stock'],
                 'description' => 'Stock initial lors de la création du produit',
                 'id_fournisseur' => $produit->id_fournisseur,
+                'type_achat' => $produit->type_achat,
                 'prix_achat_unitaire' => $produit->prix_unitaire,
                 'prix_vente_unitaire' => $produit->prix_vente,
             ]);
@@ -111,10 +118,12 @@ class ProduitController extends Controller
     public function update(Request $request, Produit $produit)
     {
         $request->merge(['id_fournisseur' => $request->input('id_fournisseur', $produit->id_fournisseur)]);
+        $request->merge(['type_achat' => $request->input('type_achat', $produit->type_achat ?: 'normal')]);
         $validated = $request->validate([
             'nom_produit' => 'required|string|max:150',
             'id_categorie' => ['nullable', Rule::exists('categories', 'id_categorie')->whereNull('deleted_at')],
             'id_fournisseur' => ['nullable', 'integer', Rule::exists('fournisseurs', 'id_fournisseur')],
+            'type_achat' => ['required', Rule::in(['normal', 'facture'])],
             'prix_unitaire' => 'required|numeric|min:0',
             'prix_vente' => 'required|numeric|min:0|gte:prix_unitaire',
             'quantite_stock' => 'required|integer|min:0',
@@ -126,6 +135,13 @@ class ProduitController extends Controller
             && ($produit->quantite_stock > 0 || $produit->mouvementsStock()->exists())) {
             throw ValidationException::withMessages([
                 'id_fournisseur' => 'Le fournisseur ne peut pas être modifié après la création de stock ou de mouvements. Créez un produit distinct pour un autre fournisseur.',
+            ]);
+        }
+
+        if ($validated['type_achat'] !== ($produit->type_achat ?: 'normal')
+            && ($produit->quantite_stock > 0 || $produit->mouvementsStock()->exists())) {
+            throw ValidationException::withMessages([
+                'type_achat' => 'Le type d’achat ne peut pas être modifié après la création de stock ou de mouvements. Créez un produit distinct pour conserver des stocks séparés.',
             ]);
         }
 
@@ -142,6 +158,7 @@ class ProduitController extends Controller
                 'quantite' => abs($diff),
                 'description' => 'Ajustement manuel du stock',
                 'id_fournisseur' => $diff > 0 ? $produit->id_fournisseur : null,
+                'type_achat' => $produit->type_achat,
                 'prix_achat_unitaire' => $diff > 0 ? $produit->prix_unitaire : null,
                 'prix_vente_unitaire' => $diff > 0 ? $produit->prix_vente : null,
             ]);
@@ -205,6 +222,7 @@ class ProduitController extends Controller
         app(ApprovisionnementService::class)->enregistrer([
             'id_produit' => $produit->id_produit,
             'id_fournisseur' => $produit->id_fournisseur,
+            'type_achat' => $produit->type_achat,
             'quantite' => $validated['quantite'],
             'prix_achat_unitaire' => $validated['prix_achat_unitaire'] ?? $produit->prix_unitaire,
             'prix_vente_unitaire' => $produit->prix_vente,

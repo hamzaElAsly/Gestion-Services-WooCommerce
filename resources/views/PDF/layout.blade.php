@@ -97,7 +97,7 @@
 
     <footer class="pdf-footer">
         @hasSection('pdf-footer-note')<div class="pdf-confidential">@yield('pdf-footer-note')</div>@endif
-        1 RUE 1 HY SIDI HADI ZOUAGHA RCE NOUR MAG 2 30000 SECTEUR 0502 FES · TEL 06 22 39 00 28 · IF 68334179 · ICE 003778507000061 · COMPTE BANCAIRE 011270000023210000549604
+        1 RUE 1 HY SIDI HADI ZOUAGHA RCE NOUR MAG 2 30000 SECTEUR 0502 FES · TEL 06 61 49 41 26 · IF 68334179 · ICE 003778507000061 · COMPTE BANCAIRE 011270000023210000549604
     </footer>
 </div>
 </body>

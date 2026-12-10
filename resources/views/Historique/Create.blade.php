@@ -151,7 +151,7 @@
                                 data-prix="{{ $p->prix_vente }}"
                                 data-stock="{{ $p->quantite_stock }}"
                                 data-statut="{{ $p->statut_stock }}">
-                            {{ $p->nom_produit }} #{{ $p->id_produit }} · {{ $p->fournisseur->nom_ste ?? 'Aucun fournisseur' }} (stock: {{ $p->quantite_stock }})
+                            {{ $p->nom_produit }} #{{ $p->id_produit }} · {{ $p->fournisseur->nom_ste ?? 'Aucun fournisseur' }} · {{ $p->type_achat === 'facture' ? 'Facturé' : 'Normal' }} (stock: {{ $p->quantite_stock }})
                         </option>
                     @endforeach
                 </select>

@@ -44,18 +44,25 @@ class FactureController extends Controller
         return view('factures.index', compact('factures', 'stats', 'filters'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
         $lignesInitiales = old('produits', []);
-        return view('factures.create', compact('lignesInitiales'));
+        $source = $request->query('source') === 'stock' ? 'stock' : null;
+        return view('factures.create', compact('lignesInitiales', 'source'));
     }
 
     public function store(Request $request, FactureService $factures)
     {
         $data = $this->validatedInvoice($request);
+        $fromStock = $request->input('source') === 'stock';
 
         try {
             $invoice = $factures->create($data);
+            if ($fromStock) {
+                return redirect()->route('factures.show', $invoice)
+                    ->with('success', 'Facture enregistrée avec succès.')
+                    ->with('from_stock', true);
+            }
             return redirect()->route('factures.show', $invoice)->with('success', 'Facture enregistrée avec succès.');
         } catch (DomainException $exception) {
             return back()->withInput()->with('error', $exception->getMessage());
@@ -81,6 +88,7 @@ class FactureController extends Controller
             'id_detail' => $detail->id_detail,
             'type_ligne' => $detail->type_ligne,
             'id_produit' => $detail->id_produit,
+            'type_achat' => $detail->type_achat,
             'nom_produit' => $detail->nom_produit,
             'nom_produit_libre' => $detail->nom_produit_libre,
             'quantite' => $detail->quantite,
@@ -107,9 +115,9 @@ class FactureController extends Controller
         }
     }
 
-    public function destroy(Facture $facture)
+    public function destroy(Facture $facture, FactureService $factures)
     {
-        $facture->delete();
+        $factures->delete($facture);
         return redirect()->route('factures.index')->with('success', 'Facture supprimée.');
     }
 

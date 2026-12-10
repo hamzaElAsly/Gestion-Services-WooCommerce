@@ -208,6 +208,7 @@ class HistoriqueController extends Controller
                     $produit->mouvementsStock()->create([
                         'nom_produit' => $detail->nom_produit ?: $produit->nom_produit,
                         'nom_fournisseur' => $produit->fournisseur?->nom_ste,
+                        'type_achat' => $produit->type_achat,
                         'type_mouvement' => 'ENTREE',
                         'quantite' => $detail->quantite_utilisee,
                         'description' => "Restauration avant modification du service #{$historique->id_historique}",
@@ -323,6 +324,7 @@ class HistoriqueController extends Controller
                 $produit->mouvementsStock()->create([
                     'nom_produit' => $detail->nom_produit ?: $produit->nom_produit,
                     'nom_fournisseur' => $produit->fournisseur?->nom_ste,
+                    'type_achat' => $produit->type_achat,
                     'type_mouvement' => 'ENTREE',
                     'quantite' => $detail->quantite_utilisee,
                     'description' => "Annulation du service #{$historique->id_historique}",

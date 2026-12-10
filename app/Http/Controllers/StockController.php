@@ -19,6 +19,7 @@ class StockController extends Controller
         $request->validate([
             'date_debut' => ['nullable', 'date_format:Y-m-d'],
             'date_fin' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_debut'],
+            'type_achat' => ['nullable', Rule::in(['normal', 'facture'])],
         ]);
         $query = GestionStock::with(['produit.categorie', 'fournisseur', 'historique.client'])
             ->orderBy('date_mouvement', 'desc');
@@ -35,6 +36,9 @@ class StockController extends Controller
 
         if ($request->filled('type')) {
             $query->where('type_mouvement', $request->type);
+        }
+        if ($request->filled('type_achat')) {
+            $query->where('type_achat', $request->type_achat);
         }
 
         $query->when($request->filled('date_debut'), fn ($q) => $q->whereDate('date_mouvement', '>=', $request->date_debut))
@@ -107,6 +111,7 @@ class StockController extends Controller
         $filtres = $request->validate([
             'q' => ['nullable', 'string', 'max:150'],
             'fournisseur_id' => ['nullable', 'string', Rule::when($request->query('fournisseur_id') !== 'none', ['integer', Rule::exists('fournisseurs', 'id_fournisseur')])],
+            'type_achat' => ['nullable', Rule::in(['normal', 'facture'])],
         ]);
         $term = trim($filtres['q'] ?? '');
 
@@ -128,6 +133,9 @@ class StockController extends Controller
         } elseif (! empty($filtres['fournisseur_id'])) {
             $query->where('id_fournisseur', $filtres['fournisseur_id']);
         }
+        if (! empty($filtres['type_achat'])) {
+            $query->where('type_achat', $filtres['type_achat']);
+        }
 
         $produits = $query->orderBy('nom_produit')->orderBy('id_produit')->limit(25)->get();
 
@@ -136,6 +144,7 @@ class StockController extends Controller
             'nom_produit' => $produit->nom_produit,
             'reference' => null,
             'id_fournisseur' => $produit->id_fournisseur,
+            'type_achat' => $produit->type_achat,
             'id_categorie' => $produit->id_categorie,
             'fournisseur' => $produit->fournisseur?->nom_ste,
             'categorie' => $produit->categorie?->nom_categorie,
@@ -152,8 +161,9 @@ class StockController extends Controller
             'nom_produit' => ['required', 'string', 'max:150'],
             'id_categorie' => ['nullable', Rule::exists('categories', 'id_categorie')->whereNull('deleted_at')],
             'id_fournisseur' => ['nullable', 'integer', Rule::exists('fournisseurs', 'id_fournisseur')],
+            'type_achat' => ['required', Rule::in(['normal', 'facture'])],
             'prix_unitaire' => ['required', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
-            'prix_vente' => ['required', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2', 'gte:prix_unitaire'],
+            'prix_vente' => ['required', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
             'description' => ['nullable', 'string'],
         ]);
 
@@ -168,6 +178,7 @@ class StockController extends Controller
             'nom_produit' => $produit->nom_produit,
             'reference' => null,
             'id_fournisseur' => $produit->id_fournisseur,
+            'type_achat' => $produit->type_achat,
             'id_categorie' => $produit->id_categorie,
             'fournisseur' => $produit->fournisseur?->nom_ste,
             'categorie' => $produit->categorie?->nom_categorie,
@@ -186,9 +197,10 @@ class StockController extends Controller
         $validated = $request->validate([
             'id_produit' => ['required', 'integer', 'exists:produits,id_produit'],
             'id_fournisseur' => ['nullable', 'integer', 'exists:fournisseurs,id_fournisseur'],
+            'type_achat' => ['required', Rule::in(['normal', 'facture'])],
             'quantite' => ['required', 'integer', 'min:1', 'max:2147483647'],
             'prix_achat_unitaire' => ['required', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
-            'prix_vente_unitaire' => ['required', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2', 'gte:prix_achat_unitaire'],
+            'prix_vente_unitaire' => ['required', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
             'description' => ['nullable', 'string', 'max:255'],
             'cle_soumission' => ['required', 'uuid'],
         ], [

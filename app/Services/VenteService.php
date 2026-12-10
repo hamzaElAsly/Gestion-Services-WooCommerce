@@ -198,6 +198,7 @@ class VenteService
                 'id_produit' => $productId,
                 'nom_produit' => $product->nom_produit,
                 'nom_fournisseur' => $product->fournisseur?->nom_ste,
+                'type_achat' => $product->type_achat,
                 'id_vente' => $sale->id_vente,
                 'type_mouvement' => $difference > 0 ? 'SORTIE' : 'ENTREE',
                 'quantite' => abs($difference),

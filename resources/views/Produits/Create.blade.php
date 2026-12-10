@@ -54,6 +54,15 @@
                         @error('id_fournisseur')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                     </div>
 
+                    <fieldset class="mb-3">
+                        <legend class="form-label mb-2">Type d'achat <span class="text-danger">*</span></legend>
+                        <div class="d-flex flex-wrap gap-3">
+                            <label class="btn btn-outline-secondary"><input class="form-check-input me-2" type="radio" name="type_achat" value="normal" @checked(old('type_achat', 'normal') === 'normal') required>Normal</label>
+                            <label class="btn btn-outline-primary"><input class="form-check-input me-2" type="radio" name="type_achat" value="facture" @checked(old('type_achat') === 'facture') required>Facturé</label>
+                        </div>
+                        @error('type_achat')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                    </fieldset>
+
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
                             <label class="form-label">Prix unitaire (MAD) <span class="text-danger">*</span></label>

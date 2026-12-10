@@ -148,7 +148,7 @@
                                         <option value="{{ $produit->id_produit }}"
                                                 data-prix="{{ $produit->id_produit == $detail->id_produit ? $detail->prix_vente : $produit->prix_vente }}"
                                                 {{ $produit->id_produit == $detail->id_produit ? 'selected' : '' }}>
-                                            {{ $produit->nom_produit }} #{{ $produit->id_produit }} · {{ $produit->fournisseur->nom_ste ?? 'Aucun fournisseur' }}
+                                            {{ $produit->nom_produit }} #{{ $produit->id_produit }} · {{ $produit->fournisseur->nom_ste ?? 'Aucun fournisseur' }} · {{ $produit->type_achat === 'facture' ? 'Facturé' : 'Normal' }}
                                         </option>
                                     @endforeach
                                 </select>
@@ -203,7 +203,7 @@
                 @foreach($produits as $produit)
                     <option value="{{ $produit->id_produit }}"
                             data-prix="{{ $produit->prix_vente }}">
-                        {{ $produit->nom_produit }} #{{ $produit->id_produit }} · {{ $produit->fournisseur->nom_ste ?? 'Aucun fournisseur' }}
+                        {{ $produit->nom_produit }} #{{ $produit->id_produit }} · {{ $produit->fournisseur->nom_ste ?? 'Aucun fournisseur' }} · {{ $produit->type_achat === 'facture' ? 'Facturé' : 'Normal' }}
                     </option>
                 @endforeach
             </select>
