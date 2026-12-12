@@ -155,7 +155,7 @@ class DevisController extends Controller
     public function print($id)
     {
         $devis = Devis::findOrFail($id);
-        $pdf = Pdf::loadView('pdf.devis', compact('devis'))->setPaper('a4', 'portrait');
+        $pdf = Pdf::loadView('PDF.devis', compact('devis'))->setPaper('a4', 'portrait');
         return $pdf->download("devis-{$devis->id_devis}.pdf");
     }
 }

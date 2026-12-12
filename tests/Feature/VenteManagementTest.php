@@ -7,6 +7,8 @@ use App\Models\Produit;
 use App\Models\User;
 use App\Models\Vente;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -254,10 +256,16 @@ class VenteManagementTest extends TestCase
         $this->assertStringContainsString('Service vendu 55', $html);
     }
 
-    public function test_migration_maps_existing_sale_total_to_ht_and_ttc_without_changing_it(): void
+    public function test_migration_fills_missing_sale_amounts_and_preserves_existing_values(): void
     {
         $legacySale = Vente::create(['nom_client' => 'Client historique', 'charges' => 10, 'montant_total' => 123.45]);
         $this->assertTrue(Schema::hasColumns('ventes', ['montant_ht', 'taux_tva', 'montant_tva', 'montant_ttc']));
+
+        Schema::table('ventes', function (Blueprint $table) {
+            $table->decimal('montant_ht', 12, 2)->nullable()->change();
+            $table->decimal('montant_ttc', 12, 2)->nullable()->change();
+        });
+        DB::table('ventes')->where('id_vente', $legacySale->id_vente)->update(['montant_ht' => null, 'montant_ttc' => null]);
 
         $migration = require database_path('migrations/2026_11_30_230000_add_tax_and_line_types_to_ventes.php');
         $migration->up();
@@ -268,6 +276,11 @@ class VenteManagementTest extends TestCase
         $this->assertSame('0.00', $legacySale->montant_tva);
         $this->assertSame('123.45', $legacySale->montant_ttc);
         $this->assertSame('123.45', $legacySale->montant_total);
+
+        $existingValues = Vente::create(['nom_client' => 'Client avec montant nul', 'charges' => 0, 'montant_total' => 0]);
+        $migration->up();
+        $this->assertSame('0.00', $existingValues->fresh()->montant_ht);
+        $this->assertSame('0.00', $existingValues->fresh()->montant_ttc);
     }
 
     private function product(int $stock, float $price): Produit

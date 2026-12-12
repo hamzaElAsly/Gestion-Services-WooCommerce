@@ -11,6 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasTable('detail_historiques')) return;
+
         Schema::create('detail_historiques', function (Blueprint $table) {
             $table->id('id_detail');
             $table->foreignId('id_historique')->constrained('historiques', 'id_historique')->onDelete('cascade');

@@ -117,8 +117,11 @@ class FactureController extends Controller
 
     public function destroy(Facture $facture, FactureService $factures)
     {
-        $factures->delete($facture);
-        return redirect()->route('factures.index')->with('success', 'Facture supprimée.');
+        $stockNotFullyRestorable = $factures->delete($facture);
+
+        return redirect()->route('factures.index')->with('success', $stockNotFullyRestorable
+            ? 'Facture supprimée. Le stock des produits encore présents a été restauré ; celui du produit supprimé du catalogue ne pouvait pas l’être.'
+            : 'Facture supprimée.');
     }
 
     public function pdf(Facture $facture, Request $request)

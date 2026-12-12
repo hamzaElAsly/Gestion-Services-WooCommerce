@@ -349,7 +349,7 @@ class HistoriqueController extends Controller
     public function imprimerFacture(Historique $historique)
     {
         $historique->load(['client', 'details.produit.categorie']);
-        $pdf = Pdf::loadView('pdf.facture', compact('historique'))->setPaper('a4', 'portrait');
+        $pdf = Pdf::loadView('PDF.Facture', compact('historique'))->setPaper('a4', 'portrait');
         return $pdf->download("facture-service-{$historique->id_historique}.pdf");
     }
 
@@ -391,7 +391,7 @@ class HistoriqueController extends Controller
         $clients = Client::orderBy('nom')->get();
 
         if ($request->has('export_pdf')) {
-            $pdf = Pdf::loadView('pdf.historique-mensuel', compact('historiques', 'totalVenteMois', 'totalHt', 'totalTva', 'nomMois', 'annee', 'mois', 'jour', 'idClient', 'totalAchatMois', 'titreRapport'))
+            $pdf = Pdf::loadView('PDF.historique-mensuel', compact('historiques', 'totalVenteMois', 'totalHt', 'totalTva', 'nomMois', 'annee', 'mois', 'jour', 'idClient', 'totalAchatMois', 'titreRapport'))
                         ->setPaper('a4', 'portrait');
             return $pdf->download($this->nomFichierRapport($annee, $mois, $jour));
         }

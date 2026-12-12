@@ -135,6 +135,31 @@ class FactureManagementTest extends TestCase
         $this->assertSame(1, GestionStock::where('type_mouvement', 'ENTREE')->count());
     }
 
+    public function test_deleted_catalogue_product_cannot_be_increased_or_restored_to_a_same_name_product(): void
+    {
+        $product = $this->product(4, 'Produit historique supprimé');
+        $invoice = $this->createInvoice([[
+            'type_ligne' => 'stock', 'id_produit' => $product->id_produit,
+            'nom_produit_libre' => $product->nom_produit, 'quantite' => 2, 'prix_unitaire' => '10.00',
+        ]]);
+        $line = $invoice->details()->firstOrFail();
+        $product->forceDelete();
+        $sameNameProduct = $this->product(10, 'Produit historique supprimé');
+
+        $this->put(route('factures.update', $invoice), $this->payload([[
+            'id_detail' => $line->id_detail, 'type_ligne' => 'stock', 'id_produit' => '',
+            'nom_produit_libre' => 'Produit historique supprimé', 'quantite' => 3, 'prix_unitaire' => '10.00',
+        ]], ['num_facture' => $invoice->num_facture]))
+            ->assertRedirect()->assertSessionHas('error');
+        $this->assertSame(2, $line->fresh()->quantite);
+
+        $this->delete(route('factures.destroy', $invoice))
+            ->assertRedirect(route('factures.index'))
+            ->assertSessionHas('success', 'Facture supprimée. Le stock des produits encore présents a été restauré ; celui du produit supprimé du catalogue ne pouvait pas l’être.');
+        $this->assertSame(10, $sameNameProduct->fresh()->quantite_stock);
+        $this->assertSame(1, GestionStock::count());
+    }
+
     public function test_invoice_pdf_is_a4_pdf_and_contains_invoice_snapshots(): void
     {
         $invoice = $this->createInvoice([['type_ligne' => 'libre', 'id_produit' => '', 'nom_produit_libre' => 'Prestation spéciale', 'quantite' => 1, 'prix_unitaire' => '100.00']], ['nom_client' => 'Client PDF', 'ice' => '001234567890123', 'taux_tva' => 20]);

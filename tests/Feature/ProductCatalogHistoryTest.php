@@ -16,6 +16,7 @@ use App\Models\Produit;
 use App\Models\User;
 use App\Models\Vente;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -287,5 +288,122 @@ class ProductCatalogHistoryTest extends TestCase
         $this->assertSame('Fournisseur snapshot', $movement->fresh()->nom_fournisseur);
         $this->assertSame('15.00', $factureLine->fresh()->prix_vente);
         $this->assertSame(1, $serviceLine->fresh()->quantite_utilisee);
+    }
+
+    public function test_upgrade_migration_backfills_quote_names_and_is_safe_on_the_consolidated_schema(): void
+    {
+        $product = Produit::create([
+            'nom_produit' => 'Produit pour devis historique', 'prix_unitaire' => 10,
+            'prix_vente' => 15, 'quantite_stock' => 0, 'seuil_alerte' => 1,
+        ]);
+        $quote = Devis::create(['titre' => 'Devis à compléter', 'nom_client' => 'Client test', 'montant_total' => 15]);
+        $quoteLine = DetailDevis::create([
+            'id_devis' => $quote->id_devis, 'id_produit' => $product->id_produit,
+            'nom_produit' => $product->nom_produit, 'quantite' => 1, 'prix_vente' => 15, 'prix_total' => 15,
+        ]);
+        DB::table('detail_devis')->where('id', $quoteLine->id)->update(['nom_produit' => '']);
+
+        $migration = require database_path('migrations/2026_12_12_000001_upgrade_product_history_snapshots.php');
+        $migration->up();
+        $migration->up();
+
+        $this->assertSame('Produit pour devis historique', $quoteLine->fresh()->nom_produit);
+        $this->assertTrue(collect(Schema::getForeignKeys('detail_devis'))->contains(fn (array $foreignKey) =>
+            ($foreignKey['columns'] ?? []) === ['id_produit']
+            && ($foreignKey['foreign_table'] ?? null) === 'produits'
+            && strtolower((string) ($foreignKey['on_delete'] ?? '')) === 'set null'
+        ));
+        $productForeignKeys = collect(Schema::getForeignKeys('detail_devis'))
+            ->filter(fn (array $foreignKey) => ($foreignKey['columns'] ?? []) === ['id_produit']);
+        $this->assertCount(1, $productForeignKeys);
+        $this->assertSame('15.00', $quoteLine->fresh()->prix_vente);
+    }
+
+    public function test_upgrade_migration_preserves_rows_from_the_pre_snapshot_schema(): void
+    {
+        $defaultConnection = DB::getDefaultConnection();
+        config(['database.connections.product_history_legacy' => [
+            'driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true,
+        ]]);
+        DB::purge('product_history_legacy');
+        DB::setDefaultConnection('product_history_legacy');
+
+        try {
+            Schema::create('fournisseurs', function (Blueprint $table) {
+                $table->id('id_fournisseur');
+                $table->string('nom_ste');
+            });
+            Schema::create('produits', function (Blueprint $table) {
+                $table->id('id_produit');
+                $table->string('nom_produit');
+                $table->foreignId('id_fournisseur')->nullable();
+            });
+            Schema::create('detail_historiques', function (Blueprint $table) {
+                $table->id('id_detail');
+                $table->foreignId('id_produit')->constrained('produits', 'id_produit')->restrictOnDelete();
+            });
+            Schema::create('detail_ventes', function (Blueprint $table) {
+                $table->id('id_detail');
+                $table->foreignId('id_produit')->nullable()->constrained('produits', 'id_produit')->nullOnDelete();
+                $table->string('nom_produit', 255);
+            });
+            Schema::create('detail_devis', function (Blueprint $table) {
+                $table->id();
+                $table->string('nom_produit');
+            });
+            Schema::create('detail_factures', function (Blueprint $table) {
+                $table->id('id_detail');
+                $table->foreignId('id_produit')->constrained('produits', 'id_produit')->restrictOnDelete();
+                $table->string('nom_produit', 255);
+            });
+            Schema::create('gestion_stocks', function (Blueprint $table) {
+                $table->id('id_stock');
+                $table->foreignId('id_produit')->constrained('produits', 'id_produit')->cascadeOnDelete();
+                $table->unsignedBigInteger('id_fournisseur')->nullable();
+            });
+
+            DB::table('fournisseurs')->insert(['id_fournisseur' => 1, 'nom_ste' => 'Fournisseur historique']);
+            DB::table('produits')->insert(['id_produit' => 1, 'nom_produit' => 'Nom produit historique', 'id_fournisseur' => 1]);
+            DB::table('detail_historiques')->insert(['id_detail' => 1, 'id_produit' => 1]);
+            DB::table('detail_ventes')->insert(['id_detail' => 1, 'id_produit' => 1, 'nom_produit' => 'Nom vente déjà conservé']);
+            DB::table('detail_devis')->insert(['id' => 1, 'nom_produit' => 'Devis sans lien récupérable']);
+            DB::table('detail_factures')->insert(['id_detail' => 1, 'id_produit' => 1, 'nom_produit' => '']);
+            DB::table('gestion_stocks')->insert(['id_stock' => 1, 'id_produit' => 1, 'id_fournisseur' => 1]);
+
+            $migration = require database_path('migrations/2026_12_12_000001_upgrade_product_history_snapshots.php');
+            $migration->up();
+
+            foreach (['detail_historiques', 'detail_ventes', 'detail_devis', 'detail_factures', 'gestion_stocks'] as $table) {
+                $column = collect(Schema::getColumns($table))->firstWhere('name', 'id_produit');
+                $this->assertNotNull($column, "Missing {$table}.id_produit after upgrade.");
+                $this->assertTrue($column['nullable'], "{$table}.id_produit must be nullable after upgrade.");
+                $this->assertTrue(collect(Schema::getForeignKeys($table))->contains(fn (array $key) =>
+                    ($key['columns'] ?? []) === ['id_produit']
+                    && ($key['foreign_table'] ?? null) === 'produits'
+                    && strtolower((string) ($key['on_delete'] ?? '')) === 'set null'
+                ), "{$table}.id_produit must preserve its row and set null on product deletion.");
+            }
+
+            $this->assertSame('Nom vente déjà conservé', DB::table('detail_ventes')->value('nom_produit'));
+            $this->assertSame('Nom produit historique', DB::table('detail_historiques')->value('nom_produit'));
+            $this->assertSame('Nom produit historique', DB::table('detail_factures')->value('nom_produit'));
+            $this->assertSame('Nom produit historique', DB::table('gestion_stocks')->value('nom_produit'));
+            $this->assertSame('Fournisseur historique', DB::table('gestion_stocks')->value('nom_fournisseur'));
+            $this->assertSame('Devis sans lien récupérable', DB::table('detail_devis')->value('nom_produit'));
+
+            DB::table('produits')->where('id_produit', 1)->delete();
+
+            foreach (['detail_historiques', 'detail_ventes', 'detail_devis', 'detail_factures', 'gestion_stocks'] as $table) {
+                $this->assertSame(1, DB::table($table)->count(), "A product deletion must not remove rows in {$table}.");
+            }
+            $this->assertNull(DB::table('detail_historiques')->value('id_produit'));
+            $this->assertNull(DB::table('detail_ventes')->value('id_produit'));
+            $this->assertNull(DB::table('detail_devis')->value('id_produit'));
+            $this->assertNull(DB::table('detail_factures')->value('id_produit'));
+            $this->assertNull(DB::table('gestion_stocks')->value('id_produit'));
+        } finally {
+            DB::setDefaultConnection($defaultConnection);
+            DB::purge('product_history_legacy');
+        }
     }
 }

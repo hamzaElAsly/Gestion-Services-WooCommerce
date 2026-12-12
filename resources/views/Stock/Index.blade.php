@@ -268,22 +268,19 @@
 
   @push('styles')
     <style>
-      .supply-modal .modal-dialog { max-width: 900px; margin-inline: auto; }
-      .supply-modal .modal-content, .supply-secondary-modal .modal-content { border: 0; border-radius: 16px; box-shadow: 0 24px 70px rgba(15,23,42,.22); overflow: hidden; }
-      .supply-modal .modal-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid #e9edf3; }
+      .supply-modal .modal-dialog { width: min(900px, calc(100% - 1rem)); max-width: 900px; height: 90vh; height: 90dvh; max-height: 90vh; max-height: 90dvh; margin: auto; }
+      .supply-modal .modal-content, .supply-secondary-modal .modal-content { display: flex; flex-direction: column; min-height: 0; max-height: 90vh; max-height: 90dvh; border: 0; border-radius: 16px; box-shadow: 0 24px 70px rgba(15,23,42,.22); overflow: hidden; }
+      .supply-modal .modal-content, .supply-secondary-modal .modal-dialog-scrollable .modal-content { height: 100%; }
+      .supply-modal form, .supply-secondary-modal form { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow: hidden; }
+      .supply-modal .modal-header { flex: 0 0 auto; padding: 1rem 1.25rem; border-bottom: 1px solid #e9edf3; }
       .supply-modal .modal-title { color: #172033; font-size: 1.1rem; font-weight: 700; }
-      .supply-modal .modal-body { padding: 1.5rem; }
-      .supply-modal .modal-footer { position: sticky; bottom: 0; z-index: 2; padding: .875rem 1.5rem; background: #fff; border-top: 1px solid #e9edf3; }
+      .supply-modal .modal-body { flex: 1 1 auto; min-height: 0; padding: 1rem 1.25rem; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+      .supply-modal .modal-footer { flex: 0 0 auto; padding: .75rem 1.25rem; background: #fff; border-top: 1px solid #e9edf3; }
       .supply-modal .form-label, .supply-secondary-modal .form-label { color: #334155; font-size: .875rem; font-weight: 600; margin-bottom: .45rem; }
       .supply-modal .form-control, .supply-modal .form-select, .supply-modal .btn, .supply-secondary-modal .form-control, .supply-secondary-modal .form-select, .supply-secondary-modal .btn { min-height: 44px; }
       .supply-modal .input-group > .btn { min-width: 46px; }
       .supply-modal .form-control:focus, .supply-modal .form-select:focus { border-color: #7b9cf5; box-shadow: 0 0 0 .2rem rgba(37,99,235,.13); }
-      .supply-summary { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .75rem; padding: 1rem; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
-      .supply-summary-item { min-width: 0; }
-      .supply-summary-label { display: block; color: #64748b; font-size: .75rem; line-height: 1.35; }
-      .supply-summary-value { display: block; margin-top: .25rem; color: #172033; font-size: .95rem; font-weight: 700; overflow-wrap: anywhere; }
-      .supply-summary-item.is-total .supply-summary-value { color: #2563eb; }
-      .supply-summary { grid-template-columns: 1fr; gap: .9rem; padding: 0; border: 0; background: transparent; }
+      .supply-summary { display: grid; grid-template-columns: 1fr; gap: .9rem; padding: 0; border: 0; background: transparent; }
       .supply-summary-section { min-width: 0; padding: 1rem; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
       .supply-summary-heading { margin: 0 0 .75rem; color: #334155; font-size: .82rem; font-weight: 700; }
       .supply-quantity-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; }
@@ -302,29 +299,29 @@
       .supply-type-choice .btn { display: inline-flex; align-items: center; gap: .45rem; min-width: 112px; justify-content: center; }
       .supply-type-choice input { margin: 0; }
       .supply-type-choice .btn:has(input:checked) { box-shadow: 0 0 0 3px rgba(37,99,235,.13); }
-      .supply-summary-shell > div:first-child { display: grid !important; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .75rem !important; }
-      .supply-summary-shell > div:first-child > span { min-width: 0; color: #64748b; font-size: .75rem; line-height: 1.35; }
-      .supply-summary-shell > div:first-child b { display: block; margin-top: .25rem; color: #172033; font-size: .95rem; font-weight: 700; overflow-wrap: anywhere; }
-      .supply-summary-shell > div:first-child > span:last-child b { color: #2563eb; }
-      #supplySuggestions { display: none; position: fixed; z-index: 2000; max-height: 45vh; overflow-y: auto; overflow-x: hidden; margin: 0; border: 1px solid #dbe3ef; border-radius: 10px; background: #fff; box-shadow: 0 14px 32px rgba(15,23,42,.18); }
+      #supplySuggestions { display: none; position: fixed; z-index: 1320; max-height: 45vh; overflow-y: auto; overflow-x: hidden; margin: 0; border: 1px solid #dbe3ef; border-radius: 10px; background: #fff; box-shadow: 0 14px 32px rgba(15,23,42,.18); }
       #supplySuggestions:not(:empty) { display: block; }
       #supplySuggestions .list-group-item { padding: .7rem .85rem; border-color: #eef2f7; white-space: normal; }
       #supplySuggestions .list-group-item:hover, #supplySuggestions .list-group-item:focus { background: #f3f6ff; }
-      .supply-secondary-modal .modal-dialog { max-width: 640px; }
+      .supply-secondary-modal .modal-dialog { width: min(640px, calc(100% - 1rem)); max-width: 640px; max-height: 90vh; max-height: 90dvh; }
+      .supply-secondary-modal .modal-dialog-scrollable { height: 90vh; height: 90dvh; }
+      .supply-secondary-modal .modal-body { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
       .supply-secondary-modal .modal-header, .supply-secondary-modal .modal-footer { padding: 1rem 1.25rem; }
-      .supply-secondary-modal .modal-body { padding: 1.25rem; }
+      .supply-secondary-modal .modal-body { padding: 1rem 1.25rem; }
+      body.stock-modal-open .modal-backdrop { z-index: 1290 !important; }
+      body.stock-modal-open .supply-modal.show, body.stock-modal-open .supply-secondary-modal.show { z-index: 1300 !important; }
       @media (max-width: 767.98px) {
-        .supply-modal .modal-dialog, .supply-secondary-modal .modal-dialog { margin: .5rem; }
-        .supply-modal .modal-content, .supply-secondary-modal .modal-content { max-height: calc(100dvh - 1rem); border-radius: 14px; }
-        .supply-modal .modal-header, .supply-modal .modal-body { padding: 1rem; }
+        .supply-modal .modal-dialog, .supply-secondary-modal .modal-dialog { width: calc(100% - 1rem); height: 90vh; height: 90dvh; max-height: 90vh; max-height: 90dvh; margin: auto; }
+        .supply-modal .modal-content, .supply-secondary-modal .modal-content { max-height: 90vh; max-height: 90dvh; border-radius: 14px; }
+        .supply-modal .modal-header, .supply-modal .modal-body { padding: .875rem 1rem; }
         .supply-modal .modal-footer { padding: .75rem 1rem; gap: .5rem; }
         .supply-modal .modal-footer .btn { flex: 1 1 auto; }
         .supply-summary { grid-template-columns: 1fr; }
         .supply-quantity-grid, .supply-financial-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
-        .supply-summary-item:last-child, .supply-summary-shell > div:first-child > span:last-child { grid-column: 1 / -1; }
-        .supply-secondary-modal .modal-body { overflow-y: auto; }
+        .supply-secondary-modal .modal-dialog-scrollable { height: 90vh; height: 90dvh; }
+        .supply-secondary-modal .modal-header, .supply-secondary-modal .modal-body, .supply-secondary-modal .modal-footer { padding-inline: 1rem; }
       }
-      @media (max-width: 359.98px) { .supply-modal .modal-footer { flex-direction: column-reverse; align-items: stretch; } .supply-modal .modal-footer .btn { width: 100%; } }
+      @media (max-width: 359.98px) { .supply-modal .modal-footer { flex-direction: column-reverse; align-items: stretch; } .supply-modal .modal-footer .btn { width: 100%; } .supply-quantity-grid, .supply-financial-grid { grid-template-columns: 1fr; } }
     </style>
   @endpush
 
@@ -373,7 +370,7 @@
     <div class="modal-header"><h5 class="modal-title">Ajouter un produit</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-3"><label class="form-label">Désignation</label><input class="form-control" name="nom_produit" required maxlength="150"></div><div class="row g-3"><div class="col-md-6"><label class="form-label">Catégorie</label><select class="form-select" name="id_categorie"><option value="">Sans catégorie</option>@foreach(\App\Models\Categorie::orderBy('nom_categorie')->get() as $c)<option value="{{ $c->id_categorie }}">{{ $c->nom_categorie }}</option>@endforeach</select></div><div class="col-md-6"><label class="form-label">Fournisseur</label><select class="form-select" name="id_fournisseur" id="quickProductSupplier"><option value="">Aucun fournisseur</option>@foreach($fournisseurs as $f)<option value="{{ $f->id_fournisseur }}">{{ $f->nom_ste }}</option>@endforeach</select></div><div class="col-12"><fieldset><legend class="form-label">Type d'achat</legend><div class="d-flex gap-2 supply-type-choice"><label class="btn btn-outline-secondary"><input type="radio" name="type_achat" value="normal" required> Normal</label><label class="btn btn-outline-primary"><input type="radio" name="type_achat" value="facture" required> Facturé</label></div></fieldset></div><div class="col-md-6"><label class="form-label">Prix d'achat</label><input class="form-control" name="prix_unitaire" type="number" min="0" step="0.01" required></div><div class="col-md-6"><label class="form-label">Prix de vente</label><input class="form-control" name="prix_vente" type="number" min="0" step="0.01" required></div><div class="col-12"><label class="form-label">Description</label><textarea class="form-control" name="description" rows="2"></textarea></div></div><div class="form-text mt-2">Le produit sera créé avec un stock nul. La quantité sera ajoutée après confirmation de l'approvisionnement.</div><div class="text-danger small" id="quickProductError"></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button><button type="submit" class="btn btn-primary">Créer le produit</button></div>
   </form></div></div></div>
 
-  <div class="modal fade supply-secondary-modal" id="quickSupplierModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form id="quickSupplierForm">@csrf<div class="modal-header"><h5 class="modal-title">Ajouter un fournisseur</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><label class="form-label">Nom de la société</label><input class="form-control mb-3" name="nom_ste" required maxlength="255"><label class="form-label">Téléphone</label><input class="form-control" name="telephone" maxlength="20"><div class="text-danger small mt-2" id="quickSupplierError"></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button><button type="submit" class="btn btn-primary">Enregistrer</button></div></form></div></div></div>
+  <div class="modal fade supply-secondary-modal" id="quickSupplierModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><form id="quickSupplierForm">@csrf<div class="modal-header"><h5 class="modal-title">Ajouter un fournisseur</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div><div class="modal-body"><label class="form-label">Nom de la société</label><input class="form-control mb-3" name="nom_ste" required maxlength="255"><label class="form-label">Téléphone</label><input class="form-control" name="telephone" maxlength="20"><div class="text-danger small mt-2" id="quickSupplierError"></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button><button type="submit" class="btn btn-primary">Enregistrer</button></div></form></div></div></div>
 
   <script>
   (() => {
@@ -382,6 +379,14 @@
     const suggestions = $('supplySuggestions'), supplier = $('supplySupplier');
     let chosen = null, sourceProduct = null, timer = null, pendingModal = null, pendingProduct = null, selecting = false, refreshSearchOnReturn = false;
     const purchaseType = () => modalEl.querySelector('[name="type_achat"]:checked')?.value || 'normal';
+    const modalElements = [modalEl, $('quickProductModal'), $('quickSupplierModal')];
+    modalElements.forEach(element => {
+      document.body.appendChild(element);
+      element.addEventListener('show.bs.modal', () => document.body.classList.add('stock-modal-open'));
+      element.addEventListener('hidden.bs.modal', () => setTimeout(() => {
+        if (!document.querySelector('.supply-modal.show, .supply-secondary-modal.show')) document.body.classList.remove('stock-modal-open');
+      }, 0));
+    });
     document.body.appendChild(suggestions);
 
     function hideSuggestions() { suggestions.style.display = 'none'; suggestions.replaceChildren(); }

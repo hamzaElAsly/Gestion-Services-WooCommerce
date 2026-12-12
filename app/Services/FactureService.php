@@ -76,11 +76,14 @@ class FactureService
         }, 3);
     }
 
-    public function delete(Facture $invoice): void
+    public function delete(Facture $invoice): bool
     {
-        DB::transaction(function () use ($invoice) {
+        return DB::transaction(function () use ($invoice) {
             $invoice = Facture::whereKey($invoice->getKey())->lockForUpdate()->firstOrFail();
             $details = $invoice->details()->get();
+            $stockNotFullyRestorable = $invoice->impact_stock && $details->contains(fn (DetailFacture $detail) =>
+                $detail->type_ligne === 'stock' && $detail->id_produit === null
+            );
 
             if ($invoice->impact_stock) {
                 $oldQuantities = $this->stockQuantitiesFromDetails($details);
@@ -89,6 +92,8 @@ class FactureService
             }
 
             $invoice->delete();
+
+            return $stockNotFullyRestorable;
         }, 3);
     }
 
@@ -125,7 +130,12 @@ class FactureService
 
             if ($line['id_produit'] === null) {
                 $previous = $oldDetails?->get($line['id_detail']);
-                if ($previous && $previous->type_ligne === 'stock' && $previous->id_produit === null) continue;
+                if ($previous && $previous->type_ligne === 'stock' && $previous->id_produit === null) {
+                    if ($line['quantite'] > $previous->quantite) {
+                        throw new DomainException('La quantité ne peut pas être augmentée : le produit historique a été supprimé du catalogue.');
+                    }
+                    continue;
+                }
                 throw new DomainException('Sélectionnez un produit précis du catalogue pour cette ligne.');
             }
 

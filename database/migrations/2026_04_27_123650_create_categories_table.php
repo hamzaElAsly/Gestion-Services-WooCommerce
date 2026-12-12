@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     public function up(): void {
+        if (Schema::hasTable('categories')) return;
+
         Schema::create('categories', function (Blueprint $table) {
             $table->id('id_categorie');
             $table->string('nom_categorie', 255)->unique();
